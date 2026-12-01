@@ -33,6 +33,8 @@ import bg.evolution.callrecorder.ui.home.HomeScreen
 import bg.evolution.callrecorder.ui.home.HomeViewModel
 import bg.evolution.callrecorder.ui.home.StatusCard
 import bg.evolution.callrecorder.ui.lock.PinCheckScreen
+import bg.evolution.callrecorder.ui.intro.IntroScreen
+import bg.evolution.callrecorder.ui.intro.UpdatePromptDialog
 import bg.evolution.callrecorder.ui.lock.PinSetupScreen
 import bg.evolution.callrecorder.ui.player.PlayerScreen
 import bg.evolution.callrecorder.ui.player.PlayerViewModel
@@ -312,6 +314,21 @@ class ScreenshotTest {
     fun setupAutoRestore() {
         shot("22-setup-forest-dark", colors = ColorTheme.FOREST, dark = true) {
             SetupScreen(onboarding = false, recordMode = RecordMode.ASK, onRecordMode = {}, onDone = {}, onBack = {})
+        }
+    }
+
+    // ---- start animation ----------------------------------------------------------------------
+
+    @Test @Config(qualifiers = NARROW)
+    fun introNarrow() {
+        shot("23-intro", animated = true) { IntroScreen(UpdateState.UpToDate, checking = true, onFinished = {}) }
+    }
+
+    @Test @Config(qualifiers = NARROW)
+    fun introDark() {
+        val release = ReleaseInfo("1.6.0", "", "", 0, "")
+        shot("24-intro-dark-update", dark = true, animated = true, colors = ColorTheme.VIOLET) {
+            IntroScreen(UpdateState.Downloading(release, 0.4f), checking = true, onFinished = {})
         }
     }
 }

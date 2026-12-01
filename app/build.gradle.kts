@@ -30,8 +30,8 @@ android {
         applicationId = "bg.evolution.callrecorder"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.5.0"
+        versionCode = 8
+        versionName = "1.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // GitHub repository whose Releases page the app checks for updates.
         buildConfigField("String", "UPDATE_REPO", "\"evolutiondevil-coder/Call-Recording\"")

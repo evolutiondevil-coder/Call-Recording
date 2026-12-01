@@ -372,4 +372,12 @@
     <string name="auto_restore_done">Allowed: “Accessibility” will be turned back on by itself.</string>
     <string name="auto_restore_copied">Command copied</string>
     <string name="action_copy">Copy</string>
+
+    <!-- Start animation -->
+    <string name="intro_checking">Checking for a new version…</string>
+    <string name="intro_up_to_date">You have the latest version</string>
+    <string name="intro_update_found">A new version is available</string>
+    <string name="update_prompt_title">New version available</string>
+    <string name="update_prompt_text">Version %s is ready. Install it now? Your recordings and settings are kept.</string>
+    <string name="action_later">Later</string>
 </resources>

@@ -383,4 +383,12 @@
     <string name="auto_restore_done">Позволено: „Достъпност“ ще се включва отново сама.</string>
     <string name="auto_restore_copied">Командата е копирана</string>
     <string name="action_copy">Копирай</string>
+
+    <!-- Start animation -->
+    <string name="intro_checking">Проверка за нова версия…</string>
+    <string name="intro_up_to_date">Имате последната версия</string>
+    <string name="intro_update_found">Има нова версия</string>
+    <string name="update_prompt_title">Има нова версия</string>
+    <string name="update_prompt_text">Версия %s е готова. Да се инсталира ли сега? Записите и настройките ви остават.</string>
+    <string name="action_later">По-късно</string>
 </resources>

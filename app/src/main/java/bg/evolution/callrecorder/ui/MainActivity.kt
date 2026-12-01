@@ -41,6 +41,12 @@ import androidx.navigation.navArgument
 import bg.evolution.callrecorder.AppGraph
 import bg.evolution.callrecorder.core.AppLocale
 import bg.evolution.callrecorder.ui.home.HomeScreen
+import bg.evolution.callrecorder.ui.intro.IntroScreen
+import bg.evolution.callrecorder.ui.intro.UpdatePromptDialog
+import bg.evolution.callrecorder.update.UpdateState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import bg.evolution.callrecorder.ui.lock.AppLockGate
 import bg.evolution.callrecorder.ui.lock.PinFlow
 import bg.evolution.callrecorder.ui.lock.PinFlowScreen
@@ -74,6 +80,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val graph = AppGraph.get(this)
+        // The start animation only when the app is opened from its icon, not from a notification.
+        val introAtStart = savedInstanceState == null && intent?.action == Intent.ACTION_MAIN
         if (savedInstanceState == null) {
             handleIntent(intent)
             graph.updates.checkOnStart()
@@ -102,8 +110,29 @@ class MainActivity : ComponentActivity() {
             }
             CallRecorderTheme(settings.themeMode, settings.dynamicColor, settings.colorTheme) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AppLockGate(graph.lock, onPinForgotten = { pinReset.value = true }) {
-                        AppNavigation(graph, settings.onboardingDone, openRecording, pinReset, openSetup)
+                    var intro by rememberSaveable { mutableStateOf(introAtStart) }
+                    var asked by rememberSaveable { mutableStateOf(false) }
+                    val update by graph.updates.state.collectAsStateWithLifecycle()
+                    val locked by graph.lock.locked.collectAsStateWithLifecycle()
+                    if (intro) {
+                        IntroScreen(
+                            update = update,
+                            checking = graph.updates.supported && settings.autoUpdate,
+                            onFinished = { intro = false },
+                        )
+                    } else {
+                        AppLockGate(graph.lock, onPinForgotten = { pinReset.value = true }) {
+                            AppNavigation(graph, settings.onboardingDone, openRecording, pinReset, openSetup)
+                        }
+                        // A new version found at start: ask once whether to install it.
+                        val found = update is UpdateState.Downloading || update is UpdateState.ReadyToInstall
+                        if (found && !asked && !locked) {
+                            UpdatePromptDialog(
+                                state = update,
+                                onInstall = { asked = true; graph.updates.install() },
+                                onLater = { asked = true },
+                            )
+                        }
                     }
                 }
             }
