@@ -75,8 +75,8 @@
     <string name="status_auto_on">Automatic recording is on</string>
     <string name="status_auto_on_hint">Every call is recorded automatically</string>
     <string name="status_auto_ask_hint">Before each call you are asked whether to record it</string>
-    <string name="status_auto_off">Automatic recording is off</string>
-    <string name="status_auto_off_hint">Turn it on to record your calls</string>
+    <string name="status_auto_off">The app is switched off</string>
+    <string name="status_auto_off_hint">Nothing runs in the background and no battery is used. Turn it on to record your calls.</string>
     <string name="status_recording">Recording</string>
     <string name="status_paused">Paused</string>
     <string name="status_asking">Record this call?</string>
@@ -135,8 +135,8 @@
     <string name="group_notifications">Notifications</string>
     <string name="group_appearance">Appearance</string>
     <string name="group_other">Other</string>
-    <string name="set_auto_record">Automatic recording</string>
-    <string name="set_auto_record_sub">Record calls without pressing anything</string>
+    <string name="set_auto_record">Main switch</string>
+    <string name="set_auto_record_sub">Off – nothing runs in the background and no battery is used</string>
     <string name="set_record_mode">Recording mode</string>
     <string name="mode_always">Record everything</string>
     <string name="mode_always_desc">Every call is recorded automatically. Delete the ones you don\'t need later — from the list (swipe left) or with the \"Delete\" button in the notification after the call.</string>
@@ -207,8 +207,6 @@
     <string name="theme_system">System default</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="set_dynamic_color">Dynamic colours</string>
-    <string name="set_dynamic_color_sub">Colours from your wallpaper (Material You)</string>
     <string name="set_permissions">Permissions &amp; setup</string>
     <string name="set_permissions_sub">Check that everything is ready to record</string>
     <string name="set_about">About</string>
@@ -349,4 +347,29 @@
     <string name="trim_replaced">The recording was trimmed</string>
     <string name="trim_failed">The recording could not be trimmed. Try again.</string>
     <string name="trim_file_suffix">trimmed</string>
+
+    <!-- Colour themes -->
+    <string name="theme_black">Black (AMOLED, saves battery)</string>
+    <string name="set_color_theme">Colour theme</string>
+    <string name="color_theme_dynamic">From wallpaper</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_ocean">Ocean</string>
+    <string name="color_violet">Violet</string>
+    <string name="color_rose">Rose</string>
+    <string name="color_sunset">Sunset</string>
+    <string name="color_forest">Forest</string>
+    <string name="color_graphite">Graphite</string>
+
+    <!-- Main switch / after updates -->
+    <string name="notif_setup_lost_title">One tap needed after the update</string>
+    <string name="notif_setup_lost_text">Android switched off: %s. Tap to turn it back on.</string>
+    <string name="lost_permissions">the permissions</string>
+    <string name="lost_accessibility">“Accessibility”</string>
+    <string name="lost_notifications">notification access</string>
+    <string name="lost_battery">unrestricted battery use</string>
+    <string name="auto_restore_title">Turn “Accessibility” back on by itself after updates</string>
+    <string name="auto_restore_text">Some phones turn “Accessibility” off every time the app is updated. If yours does, allow the app once to turn it back on by itself. You need a computer with the adb tool: turn on “USB debugging” in the developer options, connect the phone with a cable and run:</string>
+    <string name="auto_restore_done">Allowed: “Accessibility” will be turned back on by itself.</string>
+    <string name="auto_restore_copied">Command copied</string>
+    <string name="action_copy">Copy</string>
 </resources>

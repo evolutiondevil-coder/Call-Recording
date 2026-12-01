@@ -9,6 +9,8 @@ import bg.evolution.callrecorder.AppGraph
 import bg.evolution.callrecorder.BuildConfig
 import bg.evolution.callrecorder.core.Logx
 import bg.evolution.callrecorder.service.Notifications
+import bg.evolution.callrecorder.ui.setup.Permissions
+import bg.evolution.callrecorder.ui.setup.SetupMemory
 
 /** Receives the result of the install session started by [UpdateManager.install]. */
 class InstallStatusReceiver : BroadcastReceiver() {
@@ -49,6 +51,11 @@ class AppUpdatedReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val graph = AppGraph.get(context)
         graph.updates.cleanup(keep = null)
-        Notifications.showUpdated(context, BuildConfig.VERSION_NAME)
+        if (graph.settings.current.autoRecord) Permissions.restoreAccessibility(context)
+        val status = Permissions.status(context)
+        val lost = SetupMemory.lost(context, status)
+        // If Android switched something off with the update, say exactly what, with a one-tap fix.
+        if (lost.isNotEmpty()) Notifications.showSetupLost(context, lost) else Notifications.showUpdated(context, BuildConfig.VERSION_NAME)
+        SetupMemory.remember(context, status)
     }
 }

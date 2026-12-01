@@ -80,8 +80,8 @@
     <string name="status_auto_on">Автоматичният запис е включен</string>
     <string name="status_auto_on_hint">Всеки разговор се записва автоматично</string>
     <string name="status_auto_ask_hint">Преди всеки разговор ще ви пита дали да го запише</string>
-    <string name="status_auto_off">Автоматичният запис е изключен</string>
-    <string name="status_auto_off_hint">Включете го, за да се записват разговорите</string>
+    <string name="status_auto_off">Приложението е изключено</string>
+    <string name="status_auto_off_hint">Нищо не работи във фонов режим и не харчи батерия. Включете го, за да се записват разговорите.</string>
     <string name="status_recording">Записва се</string>
     <string name="status_paused">Пауза</string>
     <string name="status_asking">Да запиша ли?</string>
@@ -143,8 +143,8 @@
     <string name="group_notifications">Известия</string>
     <string name="group_appearance">Външен вид</string>
     <string name="group_other">Други</string>
-    <string name="set_auto_record">Автоматичен запис</string>
-    <string name="set_auto_record_sub">Записване на разговорите, без да натискате нищо</string>
+    <string name="set_auto_record">Главен ключ</string>
+    <string name="set_auto_record_sub">Изключен – нищо не работи във фонов режим и не харчи батерия</string>
     <string name="set_record_mode">Режим на запис</string>
     <string name="mode_always">Записвай всичко</string>
     <string name="mode_always_desc">Всеки разговор се записва автоматично. Ненужните записи изтривате после — от списъка (плъзнете наляво) или с бутона „Изтрий“ в известието след разговора.</string>
@@ -215,8 +215,6 @@
     <string name="theme_system">Като системата</string>
     <string name="theme_light">Светла</string>
     <string name="theme_dark">Тъмна</string>
-    <string name="set_dynamic_color">Динамични цветове</string>
-    <string name="set_dynamic_color_sub">Цветове според тапета ви (Material You)</string>
     <string name="set_permissions">Разрешения и настройка</string>
     <string name="set_permissions_sub">Проверете дали всичко е готово за запис</string>
     <string name="set_about">За приложението</string>
@@ -360,4 +358,29 @@
     <string name="trim_replaced">Записът е изрязан</string>
     <string name="trim_failed">Записът не можа да бъде изрязан. Опитайте отново.</string>
     <string name="trim_file_suffix">изрязан</string>
+
+    <!-- Colour themes -->
+    <string name="theme_black">Черна (AMOLED, пести батерия)</string>
+    <string name="set_color_theme">Цветова тема</string>
+    <string name="color_theme_dynamic">От тапета</string>
+    <string name="color_teal">Тюркоаз</string>
+    <string name="color_ocean">Океан</string>
+    <string name="color_violet">Виолетово</string>
+    <string name="color_rose">Роза</string>
+    <string name="color_sunset">Залез</string>
+    <string name="color_forest">Гора</string>
+    <string name="color_graphite">Графит</string>
+
+    <!-- Main switch / after updates -->
+    <string name="notif_setup_lost_title">След обновяването е нужно едно докосване</string>
+    <string name="notif_setup_lost_text">Android изключи: %s. Докоснете, за да го включите отново.</string>
+    <string name="lost_permissions">разрешенията</string>
+    <string name="lost_accessibility">„Достъпност“</string>
+    <string name="lost_notifications">достъпа до известията</string>
+    <string name="lost_battery">работата без ограничения на батерията</string>
+    <string name="auto_restore_title">„Достъпност“ да се включва сама след обновяване</string>
+    <string name="auto_restore_text">Някои телефони изключват „Достъпност“ при всяко обновяване на приложението. Ако е така и при вас, позволете веднъж на приложението само да я включва отново. Нужен е компютър с инструмента adb: включете „Отстраняване на грешки през USB“ в опциите за програмисти, свържете телефона с кабел и изпълнете командата:</string>
+    <string name="auto_restore_done">Позволено: „Достъпност“ ще се включва отново сама.</string>
+    <string name="auto_restore_copied">Командата е копирана</string>
+    <string name="action_copy">Копирай</string>
 </resources>

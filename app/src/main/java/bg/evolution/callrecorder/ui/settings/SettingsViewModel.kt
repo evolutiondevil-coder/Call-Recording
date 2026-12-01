@@ -94,6 +94,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     }
     fun setNotifyAfterCall(v: Boolean) = set { repo.setNotifyAfterCall(v) }
     fun setTheme(v: ThemeMode) = set { repo.setThemeMode(v) }
+    fun setColorTheme(v: bg.evolution.callrecorder.core.ColorTheme) = set { repo.setColorTheme(v) }
     fun setDynamicColor(v: Boolean) = set { repo.setDynamicColor(v) }
     fun setAutoUpdate(v: Boolean) = set {
         repo.setAutoUpdate(v)

@@ -205,6 +205,11 @@ class CallMonitor(
     }
 
     private fun evaluate() {
+        // Switched off: no polling at all (a recording that is still running is stopped by AppPower).
+        if (!settings.current.autoRecord && voipSession == 0L) {
+            communicationSince = 0L
+            return
+        }
         val now = SystemClock.elapsedRealtime()
         val communication = isCommunicationMode()
         communicationSince = if (communication) (communicationSince.takeIf { it != 0L } ?: now) else 0L

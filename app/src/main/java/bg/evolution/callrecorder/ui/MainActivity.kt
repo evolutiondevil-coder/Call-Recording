@@ -6,7 +6,11 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import bg.evolution.callrecorder.core.ThemeMode
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -46,6 +50,8 @@ import bg.evolution.callrecorder.ui.player.PlayerViewModel
 import bg.evolution.callrecorder.ui.settings.AppsScreen
 import bg.evolution.callrecorder.ui.settings.SettingsScreen
 import bg.evolution.callrecorder.ui.settings.SettingsViewModel
+import bg.evolution.callrecorder.ui.setup.Permissions
+import bg.evolution.callrecorder.ui.setup.SetupMemory
 import bg.evolution.callrecorder.ui.setup.SetupScreen
 import bg.evolution.callrecorder.ui.theme.CallRecorderTheme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,6 +63,7 @@ class MainActivity : ComponentActivity() {
     private val openRecording = MutableStateFlow<Long?>(null)
     /** Set after the PIN was forgotten and the phone's screen lock confirmed: choose a new PIN. */
     private val pinReset = MutableStateFlow(false)
+    private val openSetup = MutableStateFlow(false)
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLocale.wrap(newBase))
@@ -79,10 +86,24 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val settings by graph.settings.settings.collectAsStateWithLifecycle()
-            CallRecorderTheme(settings.themeMode, settings.dynamicColor) {
+            val systemDark = isSystemInDarkTheme()
+            val dark = when (settings.themeMode) {
+                ThemeMode.SYSTEM -> systemDark
+                ThemeMode.LIGHT -> false
+                else -> true
+            }
+            // Status bar icons follow the app's theme, not only the phone's.
+            DisposableEffect(dark) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
+                )
+                onDispose {}
+            }
+            CallRecorderTheme(settings.themeMode, settings.dynamicColor, settings.colorTheme) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppLockGate(graph.lock, onPinForgotten = { pinReset.value = true }) {
-                        AppNavigation(graph, settings.onboardingDone, openRecording, pinReset)
+                        AppNavigation(graph, settings.onboardingDone, openRecording, pinReset, openSetup)
                     }
                 }
             }
@@ -92,6 +113,13 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         AppGraph.get(this).lock.onShown()
         super.onStart()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val graph = AppGraph.get(this)
+        if (graph.settings.current.autoRecord) Permissions.restoreAccessibility(this)
+        SetupMemory.remember(this, Permissions.status(this))
     }
 
     override fun onStop() {
@@ -116,10 +144,14 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         val id = intent?.getLongExtra(EXTRA_RECORDING_ID, 0L) ?: 0L
         if (id > 0) openRecording.value = id
+        if (intent?.getBooleanExtra(EXTRA_OPEN_SETUP, false) == true) openSetup.value = true
     }
 
     companion object {
         const val EXTRA_RECORDING_ID = "recording_id"
+        const val EXTRA_OPEN_SETUP = "open_setup"
+        private val LIGHT_SCRIM = android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+        private val DARK_SCRIM = android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     }
 }
 
@@ -152,6 +184,7 @@ private fun AppNavigation(
     onboardingDone: Boolean,
     openRecording: MutableStateFlow<Long?>,
     pinReset: MutableStateFlow<Boolean>,
+    openSetup: MutableStateFlow<Boolean>,
 ) {
     val nav = rememberNavController()
     val scope = rememberCoroutineScope()
@@ -159,6 +192,13 @@ private fun AppNavigation(
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
     val pending by openRecording.collectAsStateWithLifecycle()
     val resetPin by pinReset.collectAsStateWithLifecycle()
+    val setupRequested by openSetup.collectAsStateWithLifecycle()
+
+    LaunchedEffect(setupRequested) {
+        if (!setupRequested) return@LaunchedEffect
+        openSetup.value = false
+        if (nav.currentDestination?.route != Routes.ONBOARDING) nav.navigate(Routes.SETUP) { launchSingleTop = true }
+    }
 
     LaunchedEffect(resetPin) {
         if (!resetPin) return@LaunchedEffect

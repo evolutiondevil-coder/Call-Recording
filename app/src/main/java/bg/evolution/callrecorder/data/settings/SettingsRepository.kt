@@ -18,6 +18,7 @@ import bg.evolution.callrecorder.core.RecordFilterMode
 import bg.evolution.callrecorder.core.RecordMode
 import bg.evolution.callrecorder.core.SelectedContact
 import bg.evolution.callrecorder.core.ThemeMode
+import bg.evolution.callrecorder.core.ColorTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -49,6 +50,7 @@ data class AppSettings(
     val notifyAfterCall: Boolean = true,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = false,
+    val colorTheme: ColorTheme = ColorTheme.TEAL,
     val onboardingDone: Boolean = false,
     /** Check GitHub for a new version on start and download it automatically. */
     val autoUpdate: Boolean = true,
@@ -86,6 +88,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val notifyAfter = booleanPreferencesKey("notify_after_call")
         val theme = stringPreferencesKey("theme")
         val dynamicColor = booleanPreferencesKey("dynamic_color")
+        val colorTheme = stringPreferencesKey("color_theme")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val autoUpdate = booleanPreferencesKey("auto_update")
     }
@@ -121,6 +124,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             notifyAfterCall = p[K.notifyAfter] ?: d.notifyAfterCall,
             themeMode = enumOr(p[K.theme], d.themeMode),
             dynamicColor = p[K.dynamicColor] ?: d.dynamicColor,
+            colorTheme = enumOr(p[K.colorTheme], d.colorTheme),
             onboardingDone = p[K.onboardingDone] ?: d.onboardingDone,
             autoUpdate = p[K.autoUpdate] ?: d.autoUpdate,
         )
@@ -172,6 +176,12 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
     suspend fun setNotifyAfterCall(v: Boolean) = edit { it[K.notifyAfter] = v }
     suspend fun setThemeMode(v: ThemeMode) = edit { it[K.theme] = v.name }
     suspend fun setDynamicColor(v: Boolean) = edit { it[K.dynamicColor] = v }
+
+    /** A fixed colour theme (turns the wallpaper colours off). */
+    suspend fun setColorTheme(v: ColorTheme) = edit {
+        it[K.colorTheme] = v.name
+        it[K.dynamicColor] = false
+    }
     suspend fun setOnboardingDone(v: Boolean) = edit { it[K.onboardingDone] = v }
     suspend fun setAutoUpdate(v: Boolean) = edit { it[K.autoUpdate] = v }
 

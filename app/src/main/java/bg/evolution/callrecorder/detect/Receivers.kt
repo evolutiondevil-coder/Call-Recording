@@ -39,6 +39,9 @@ class RecorderAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         Logx.i("Accessibility service connected")
+        instance = this
+        active = AppGraph.get(this).settings.current.autoRecord
+        applyActive()
         AppGraph.get(this).callMonitor.onAccessibilityConnected(true)
     }
 
@@ -50,12 +53,31 @@ class RecorderAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    /** With the app switched off, Android sends this service no events at all. */
+    private fun applyActive() {
+        val info = serviceInfo ?: return
+        info.eventTypes = if (active) AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED else 0
+        runCatching { serviceInfo = info }
+    }
+
+    companion object {
+        @Volatile private var instance: RecorderAccessibilityService? = null
+        @Volatile private var active = true
+
+        fun setActive(on: Boolean) {
+            active = on
+            instance?.applyActive()
+        }
+    }
+
     override fun onUnbind(intent: Intent?): Boolean {
+        instance = null
         AppGraph.get(this).callMonitor.onAccessibilityConnected(false)
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         AppGraph.get(this).callMonitor.onAccessibilityConnected(false)
         super.onDestroy()
     }

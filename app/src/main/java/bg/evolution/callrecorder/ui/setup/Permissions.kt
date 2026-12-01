@@ -40,6 +40,34 @@ data class SetupStatus(
         get() = listOf(runtimeGranted, accessibility || !accessibilityRequired, notificationAccess, batteryUnrestricted).count { !it }
 }
 
+/**
+ * Remembers which setup steps were done the last time the app was open, so that after an
+ * update we can tell the user exactly what Android switched off.
+ */
+object SetupMemory {
+    enum class Step { PERMISSIONS, ACCESSIBILITY, NOTIFICATIONS, BATTERY }
+
+    private fun prefs(context: Context) = context.getSharedPreferences("setup_memory", Context.MODE_PRIVATE)
+
+    private fun done(s: SetupStatus) = buildSet {
+        if (s.runtimeGranted) add(Step.PERMISSIONS)
+        if (s.accessibility && s.accessibilityRequired) add(Step.ACCESSIBILITY)
+        if (s.notificationAccess) add(Step.NOTIFICATIONS)
+        if (s.batteryUnrestricted) add(Step.BATTERY)
+    }
+
+    fun remember(context: Context, status: SetupStatus) {
+        prefs(context).edit().putStringSet("done", done(status).map { it.name }.toSet()).apply()
+    }
+
+    /** Steps that were done before and aren't any more. */
+    fun lost(context: Context, status: SetupStatus): List<Step> {
+        val before = prefs(context).getStringSet("done", emptySet()).orEmpty()
+        val now = done(status).map { it.name }
+        return Step.entries.filter { it.name in before && it.name !in now }
+    }
+}
+
 object Permissions {
     val runtime: Array<String> = buildList {
         add(Manifest.permission.RECORD_AUDIO)
@@ -111,6 +139,30 @@ object Permissions {
 
     fun appDetailsIntent(context: Context): Intent =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+
+    private const val WRITE_SECURE_SETTINGS = "android.permission.WRITE_SECURE_SETTINGS"
+
+    /** Allowed once from a computer (adb); lets the app switch its accessibility service back on. */
+    fun canRestoreAccessibility(context: Context): Boolean = granted(context, WRITE_SECURE_SETTINGS)
+
+    fun adbGrantCommand(context: Context) = "adb shell pm grant ${context.packageName} $WRITE_SECURE_SETTINGS"
+
+    /**
+     * Some phones switch accessibility services off when their app is updated. If the user
+     * allowed it, the app turns its own service back on. Returns true if it did.
+     */
+    fun restoreAccessibility(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
+        if (isAccessibilityEnabled(context) || !canRestoreAccessibility(context)) return false
+        return runCatching {
+            val cr = context.contentResolver
+            val current = Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
+            val list = current.split(':').filter { it.isNotBlank() } + accessibilityComponent(context).flattenToString()
+            Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, list.joinToString(":"))
+            Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
+            true
+        }.getOrDefault(false)
+    }
 
     /** Starts the first intent that some activity can handle. */
     fun launchFirst(context: Context, intents: List<Intent>): Boolean {

@@ -19,6 +19,7 @@ import bg.evolution.callrecorder.core.CallSource
 import bg.evolution.callrecorder.core.Formatters
 import bg.evolution.callrecorder.data.db.Recording
 import bg.evolution.callrecorder.ui.MainActivity
+import bg.evolution.callrecorder.ui.setup.SetupMemory
 
 object Notifications {
     const val CHANNEL_RECORDING = "recording"
@@ -185,6 +186,35 @@ object Notifications {
             .setContentText(context.getString(R.string.notif_updated_text, version))
             .setAutoCancel(true)
             .setContentIntent(openApp(context))
+            .build()
+        post(context, ID_UPDATED, n)
+    }
+
+    /** After an update: Android switched off some setup steps; one tap opens the setup screen. */
+    fun showSetupLost(context: Context, lost: List<SetupMemory.Step>) {
+        val names = lost.joinToString(", ") { step ->
+            context.getString(
+                when (step) {
+                    SetupMemory.Step.PERMISSIONS -> R.string.lost_permissions
+                    SetupMemory.Step.ACCESSIBILITY -> R.string.lost_accessibility
+                    SetupMemory.Step.NOTIFICATIONS -> R.string.lost_notifications
+                    SetupMemory.Step.BATTERY -> R.string.lost_battery
+                },
+            )
+        }
+        val text = context.getString(R.string.notif_setup_lost_text, names)
+        val intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            .putExtra(MainActivity.EXTRA_OPEN_SETUP, true)
+        val pi = PendingIntent.getActivity(context, 7, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = NotificationCompat.Builder(context, CHANNEL_PROBLEMS)
+            .setSmallIcon(R.drawable.ic_stat_saved)
+            .setColor(ContextCompat.getColor(context, R.color.brand_primary))
+            .setContentTitle(context.getString(R.string.notif_setup_lost_title))
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .setContentIntent(pi)
             .build()
         post(context, ID_UPDATED, n)
     }

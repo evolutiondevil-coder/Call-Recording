@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import bg.evolution.callrecorder.core.ColorTheme
 import bg.evolution.callrecorder.core.ThemeMode
 
 private val LightColors = lightColorScheme(
@@ -151,36 +152,41 @@ private val AppShapes = Shapes(
 fun CallRecorderTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     dynamicColor: Boolean = true,
+    colorTheme: ColorTheme = ColorTheme.TEAL,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
+        ThemeMode.DARK, ThemeMode.BLACK -> true
     }
+    val black = themeMode == ThemeMode.BLACK
     val context = LocalContext.current
     val dynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val scheme: ColorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> DarkColors
-        else -> LightColors
+    val base: ColorScheme = when {
+        dynamic -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        colorTheme == ColorTheme.TEAL -> if (dark) DarkColors else LightColors
+        else -> Palettes.scheme(colorTheme, dark)
+    }
+    val scheme = if (black) Palettes.blacken(base) else base
+    val (heroStart, heroEnd, onHero) = when {
+        dynamic && dark -> Triple(scheme.primaryContainer, scheme.tertiaryContainer, scheme.onPrimaryContainer)
+        dynamic -> Triple(scheme.primary, scheme.tertiary, scheme.onPrimary)
+        colorTheme == ColorTheme.TEAL && dark -> Triple(Color(0xFF0B6E5E), Color(0xFF0B4A63), Color(0xFFE6FFF8))
+        colorTheme == ColorTheme.TEAL -> Triple(Color(0xFF17A78C), Color(0xFF0E5F7A), Color.White)
+        else -> Palettes.hero(colorTheme, dark)
     }
     val extra = if (dark) {
         ExtraColors(
             record = Color(0xFFFF8FA3), onRecord = Color(0xFF4A0016),
             incoming = Color(0xFF7FD8A4), outgoing = Color(0xFF9CC3FF),
-            heroStart = if (dynamic) scheme.primaryContainer else Color(0xFF0B6E5E),
-            heroEnd = if (dynamic) scheme.tertiaryContainer else Color(0xFF0B4A63),
-            onHero = if (dynamic) scheme.onPrimaryContainer else Color(0xFFE6FFF8),
+            heroStart = heroStart, heroEnd = heroEnd, onHero = onHero,
         )
     } else {
         ExtraColors(
             record = Color(0xFFE5294F), onRecord = Color.White,
             incoming = Color(0xFF1E8E52), outgoing = Color(0xFF2F6FDB),
-            heroStart = if (dynamic) scheme.primary else Color(0xFF17A78C),
-            heroEnd = if (dynamic) scheme.tertiary else Color(0xFF0E5F7A),
-            onHero = if (dynamic) scheme.onPrimary else Color.White,
+            heroStart = heroStart, heroEnd = heroEnd, onHero = onHero,
         )
     }
     CompositionLocalProvider(LocalExtraColors provides extra) {

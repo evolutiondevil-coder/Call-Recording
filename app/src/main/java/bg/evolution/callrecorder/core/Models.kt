@@ -99,7 +99,10 @@ data class SelectedContact(val number: String?, val name: String?) {
     }
 }
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemeMode { SYSTEM, LIGHT, DARK, BLACK }
+
+/** The app's colour themes. TEAL matches the logo. */
+enum class ColorTheme { TEAL, OCEAN, VIOLET, ROSE, SUNSET, FOREST, GRAPHITE }
 
 /** Information gathered about a call while it happens. */
 data class CallInfo(

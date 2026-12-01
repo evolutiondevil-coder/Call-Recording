@@ -63,10 +63,10 @@ import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.VoiceOverOff
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -425,7 +425,7 @@ private fun IdleStatus(settings: AppSettings, onHero: Color, onToggleAuto: (Bool
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (settings.autoRecord) Icons.Rounded.Shield else Icons.Rounded.VoiceOverOff,
+                    if (settings.autoRecord) Icons.Rounded.Shield else Icons.Rounded.PowerSettingsNew,
                     null, tint = onHero, modifier = Modifier.size(26.dp),
                 )
             }

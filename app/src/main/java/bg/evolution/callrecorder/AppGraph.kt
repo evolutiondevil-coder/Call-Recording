@@ -17,7 +17,10 @@ import bg.evolution.callrecorder.update.UpdateManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import bg.evolution.callrecorder.service.AppPower
 
 /** Simple manual dependency container, one per process. */
 class AppGraph(context: Context) {
@@ -59,6 +62,12 @@ class CallRecorderApp : Application() {
         AppLocale.initialize(this)
         Notifications.createChannels(this)
         val graph = AppGraph.get(this)
+        // The main switch: follows the "auto record" setting, also when it's changed from the tile.
+        graph.scope.launch(Dispatchers.Main) {
+            graph.settings.settings.map { it.autoRecord }.distinctUntilChanged().collect { on ->
+                AppPower.apply(this@CallRecorderApp, on)
+            }
+        }
         graph.scope.launch(Dispatchers.IO) {
             val s = graph.settings.current
             runCatching { graph.repository.recoverOrphans(graph.controller::isFileInUse, s.storageTreeUri) }

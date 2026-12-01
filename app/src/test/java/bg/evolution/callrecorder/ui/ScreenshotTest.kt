@@ -24,6 +24,7 @@ import bg.evolution.callrecorder.core.CallInfo
 import bg.evolution.callrecorder.core.CallSource
 import bg.evolution.callrecorder.core.RecordMode
 import bg.evolution.callrecorder.core.ThemeMode
+import bg.evolution.callrecorder.core.ColorTheme
 import bg.evolution.callrecorder.data.db.Recording
 import bg.evolution.callrecorder.data.settings.AppSettings
 import bg.evolution.callrecorder.service.RecorderState
@@ -118,10 +119,18 @@ class ScreenshotTest {
         first
     }
 
-    private fun shot(name: String, dark: Boolean = false, animated: Boolean = false, content: @Composable () -> Unit) {
+    private fun shot(
+        name: String,
+        dark: Boolean = false,
+        animated: Boolean = false,
+        colors: ColorTheme = ColorTheme.TEAL,
+        black: Boolean = false,
+        content: @Composable () -> Unit,
+    ) {
         if (animated) compose.mainClock.autoAdvance = false
         compose.setContent {
-            CallRecorderTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT, dynamicColor = false) {
+            val mode = if (black) ThemeMode.BLACK else if (dark) ThemeMode.DARK else ThemeMode.LIGHT
+            CallRecorderTheme(themeMode = mode, dynamicColor = false, colorTheme = colors) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
             }
         }
@@ -265,6 +274,44 @@ class ScreenshotTest {
         val r = runBlocking { graph.repository.get(id)!! }
         shot("17-trim-dark", dark = true) {
             Column(Modifier.statusBarsPadding().padding(top = 24.dp)) { TrimContent(vm, r) }
+        }
+    }
+
+    // ---- colour themes and the main switch ----------------------------------------------------
+
+    @Test @Config(qualifiers = NARROW)
+    fun homeVioletDark() { seed(); val vm = HomeViewModel(graph); shot("18-home-violet-dark", colors = ColorTheme.VIOLET, dark = true) { HomeScreen(vm, {}, {}, {}) } }
+
+    @Test @Config(qualifiers = NARROW)
+    fun homeSunsetLight() { seed(); val vm = HomeViewModel(graph); shot("19-home-sunset", colors = ColorTheme.SUNSET) { HomeScreen(vm, {}, {}, {}) } }
+
+    @Test @Config(qualifiers = NARROW)
+    fun homeOceanBlackOff() {
+        seed()
+        runBlocking { graph.settings.setAutoRecord(false) }
+        try {
+            val vm = HomeViewModel(graph)
+            shot("20-home-ocean-black-off", colors = ColorTheme.OCEAN, black = true) { HomeScreen(vm, {}, {}, {}) }
+        } finally {
+            runBlocking { graph.settings.setAutoRecord(true) }
+        }
+    }
+
+    @Test @Config(qualifiers = NARROW)
+    fun colorThemeDialog() {
+        runBlocking { graph.settings.setColorTheme(ColorTheme.ROSE) }
+        try {
+            val vm = SettingsViewModel(graph)
+            shot("21-settings-rose", colors = ColorTheme.ROSE) { SettingsScreen(vm, {}, {}, {}, {}) }
+        } finally {
+            runBlocking { graph.settings.setColorTheme(ColorTheme.TEAL) }
+        }
+    }
+
+    @Test @Config(qualifiers = NARROW)
+    fun setupAutoRestore() {
+        shot("22-setup-forest-dark", colors = ColorTheme.FOREST, dark = true) {
+            SetupScreen(onboarding = false, recordMode = RecordMode.ASK, onRecordMode = {}, onDone = {}, onBack = {})
         }
     }
 }

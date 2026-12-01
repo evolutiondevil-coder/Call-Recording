@@ -117,6 +117,10 @@ import bg.evolution.callrecorder.core.Quality
 import bg.evolution.callrecorder.core.RecordFilterMode
 import bg.evolution.callrecorder.core.RecordMode
 import bg.evolution.callrecorder.core.ThemeMode
+import bg.evolution.callrecorder.core.ColorTheme
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.ui.graphics.Color
 
 @Composable
 fun SettingsScreen(
@@ -271,10 +275,12 @@ fun SettingsScreen(
                     ClickItem(Icons.Rounded.Language, stringResource(R.string.set_language), AppLocale.label(language, stringResource(R.string.language_system))) { dialog = "language" }
                     Divider()
                     ClickItem(Icons.Rounded.DarkMode, stringResource(R.string.set_theme), themeLabel(s.themeMode)) { dialog = "theme" }
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        Divider()
-                        SwitchItem(Icons.Rounded.ColorLens, stringResource(R.string.set_dynamic_color), stringResource(R.string.set_dynamic_color_sub), s.dynamicColor, onChange = vm::setDynamicColor)
-                    }
+                    Divider()
+                    val dynamicShown = s.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    ClickItem(
+                        Icons.Rounded.ColorLens, stringResource(R.string.set_color_theme),
+                        if (dynamicShown) stringResource(R.string.color_theme_dynamic) else colorThemeLabel(s.colorTheme),
+                    ) { dialog = "colors" }
                 }
             }
             if (vm.updates.supported) {
@@ -346,6 +352,18 @@ fun SettingsScreen(
                     AppLocale.set(context, lang)
                 }
             },
+            onDismiss = { dialog = null },
+        )
+        "colors" -> ColorThemeDialog(
+            selected = s.colorTheme,
+            dynamic = s.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+            dark = when (s.themeMode) {
+                ThemeMode.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                else -> true
+            },
+            onSelect = vm::setColorTheme,
+            onDynamic = { vm.setDynamicColor(true) },
             onDismiss = { dialog = null },
         )
         "theme" -> ChoiceDialog(
@@ -441,6 +459,107 @@ private fun lockAfterLabel(ms: Long): String {
 }
 
 @Composable
+fun colorThemeLabel(t: ColorTheme) = stringResource(
+    when (t) {
+        ColorTheme.TEAL -> R.string.color_teal
+        ColorTheme.OCEAN -> R.string.color_ocean
+        ColorTheme.VIOLET -> R.string.color_violet
+        ColorTheme.ROSE -> R.string.color_rose
+        ColorTheme.SUNSET -> R.string.color_sunset
+        ColorTheme.FOREST -> R.string.color_forest
+        ColorTheme.GRAPHITE -> R.string.color_graphite
+    },
+)
+
+/** A grid of colour samples; on Android 12+ also "from the wallpaper". */
+@Composable
+private fun ColorThemeDialog(
+    selected: ColorTheme,
+    dynamic: Boolean,
+    dark: Boolean,
+    onSelect: (ColorTheme) -> Unit,
+    onDynamic: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.ColorLens, null) },
+        title = { Text(stringResource(R.string.set_color_theme)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                androidx.compose.foundation.layout.FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    maxItemsInEachRow = 3,
+                ) {
+                    ColorTheme.entries.forEach { t ->
+                        val (a, b) = bg.evolution.callrecorder.ui.theme.Palettes.swatch(t)
+                        Swatch(
+                            label = colorThemeLabel(t),
+                            brush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(a, b)),
+                            selected = !dynamic && t == selected,
+                            modifier = Modifier.weight(1f),
+                        ) { onSelect(t); onDismiss() }
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val context = LocalContext.current
+                        val scheme = if (dark) androidx.compose.material3.dynamicDarkColorScheme(context)
+                        else androidx.compose.material3.dynamicLightColorScheme(context)
+                        Swatch(
+                            label = stringResource(R.string.color_theme_dynamic),
+                            brush = androidx.compose.ui.graphics.Brush.sweepGradient(
+                                listOf(scheme.primary, scheme.tertiary, scheme.secondary, scheme.primary),
+                            ),
+                            selected = dynamic,
+                            modifier = Modifier.weight(1f),
+                        ) { onDynamic(); onDismiss() }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun Swatch(
+    label: String,
+    brush: androidx.compose.ui.graphics.Brush,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(brush)
+                .then(
+                    if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            maxLines = 2,
+        )
+    }
+}
+
+@Composable
 private fun minDurationLabel(sec: Int) =
     if (sec == 0) stringResource(R.string.min_duration_none) else stringResource(R.string.seconds_short, sec)
 
@@ -504,6 +623,7 @@ private fun themeLabel(t: ThemeMode) = stringResource(
         ThemeMode.SYSTEM -> R.string.theme_system
         ThemeMode.LIGHT -> R.string.theme_light
         ThemeMode.DARK -> R.string.theme_dark
+        ThemeMode.BLACK -> R.string.theme_black
     },
 )
 

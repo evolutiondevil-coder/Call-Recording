@@ -43,6 +43,10 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Autorenew
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -179,6 +183,11 @@ fun SetupScreen(
             )
         }
 
+        if (status.accessibilityRequired) {
+            Spacer(Modifier.height(12.dp))
+            AutoRestoreCard()
+        }
+
         Spacer(Modifier.height(16.dp))
         Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(24.dp)) {
             Row(Modifier.padding(16.dp)) {
@@ -204,6 +213,72 @@ fun SetupScreen(
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/**
+ * For phones that switch "Accessibility" off after every update: a one-time permission from a
+ * computer lets the app switch it back on by itself.
+ */
+@Composable
+private fun AutoRestoreCard() {
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(Permissions.canRestoreAccessibility(context)) }
+    LifecycleResumeEffect(Unit) {
+        granted = Permissions.canRestoreAccessibility(context)
+        onPauseOrDispose { }
+    }
+    var open by rememberSaveable { mutableStateOf(false) }
+    val command = remember { Permissions.adbGrantCommand(context) }
+    val copied = stringResource(R.string.auto_restore_copied)
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(24.dp),
+        onClick = { open = !open },
+    ) {
+        Column(Modifier.fillMaxWidth().padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    if (granted) Icons.Rounded.CheckCircle else Icons.Rounded.Autorenew, null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.auto_restore_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Icon(
+                    if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (granted) {
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.auto_restore_done), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+            }
+            if (open) {
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.auto_restore_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(10.dp))
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(12.dp)) {
+                    Text(
+                        command,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                TextButton(
+                    onClick = {
+                        val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                        cm?.setPrimaryClip(android.content.ClipData.newPlainText("adb", command))
+                        android.widget.Toast.makeText(context, copied, android.widget.Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.align(Alignment.End),
+                ) {
+                    Icon(Icons.Rounded.ContentCopy, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.action_copy))
+                }
+            }
+        }
     }
 }
 
