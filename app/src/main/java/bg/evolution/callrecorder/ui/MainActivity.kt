@@ -19,6 +19,19 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -104,12 +117,16 @@ class MainActivity : ComponentActivity() {
             DisposableEffect(dark) {
                 enableEdgeToEdge(
                     statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark },
-                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark },
+                    // The app draws its own solid bar under the navigation buttons (see SolidNavigationBar).
+                    navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark },
                 )
+                // No grey system veil on top of the app's own bar.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
                 onDispose {}
             }
             CallRecorderTheme(settings.themeMode, settings.dynamicColor, settings.colorTheme) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                  SolidNavigationBar {
                     var intro by rememberSaveable { mutableStateOf(introAtStart) }
                     var asked by rememberSaveable { mutableStateOf(false) }
                     val update by graph.updates.state.collectAsStateWithLifecycle()
@@ -134,6 +151,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
+                  }
                 }
             }
         }
@@ -179,8 +197,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_RECORDING_ID = "recording_id"
         const val EXTRA_OPEN_SETUP = "open_setup"
-        private val LIGHT_SCRIM = android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
-        private val DARK_SCRIM = android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     }
 }
 
@@ -312,6 +328,29 @@ private fun AppNavigation(
         composable(Routes.APPS) {
             val vm = viewModel { SettingsViewModel(graph) }
             AppsScreen(vm, onBack = nav::safePop)
+        }
+    }
+}
+
+/**
+ * Keeps the app's screens above the system navigation bar (back / home / recent apps) and
+ * paints a solid bar behind those buttons, light or dark with the theme and set off by a thin
+ * line, so the buttons are always visible, like in other apps.
+ */
+@Composable
+private fun SolidNavigationBar(content: @Composable () -> Unit) {
+    val nav = WindowInsets.navigationBars
+    Column(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .windowInsetsPadding(nav.only(WindowInsetsSides.Horizontal))
+                .consumeWindowInsets(nav),
+        ) { content() }
+        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(nav))
         }
     }
 }
