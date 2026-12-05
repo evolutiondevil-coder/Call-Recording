@@ -68,6 +68,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     fun setQuality(v: Quality) = set { repo.setQuality(v) }
     fun setAudioSource(v: AudioSourceOption) = set { repo.setAudioSource(v) }
     fun setGain(v: Int) = set { repo.setGainDb(v) }
+    fun setAutoLevel(v: Boolean) = set { repo.setAutoLevel(v) }
+    fun setVoipSpeaker(v: Boolean) = set { repo.setVoipSpeaker(v) }
     fun setFilterMode(v: RecordFilterMode) = set { repo.setFilterMode(v) }
     fun addExcluded(n: String) = set { repo.addExcludedNumber(n) }
     fun removeExcluded(n: String) = set { repo.removeExcludedNumber(n) }

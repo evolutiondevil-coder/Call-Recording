@@ -190,3 +190,48 @@ class WaveformBuilder(sampleRate: Int, private val maxPoints: Int = 2048) {
         }
     }
 }
+
+/**
+ * Automatic level: raises quiet speech (usually the other person, heard faintly by the
+ * microphone) towards a common level, quickly turns down loud speech, and leaves pauses and
+ * background noise alone instead of pumping them up.
+ */
+class AutoLevel(
+    sampleRate: Int,
+    private val targetDb: Double = -22.0,
+    private val maxGainDb: Double = 20.0,
+    private val gateDb: Double = -58.0,
+) {
+    private val block = (sampleRate / 100).coerceAtLeast(16) // 10 ms
+    private val blockSec = block.toDouble() / sampleRate
+    private var gainDb = 0.0
+
+    /** Current extra gain in dB (for tests). */
+    val currentGainDb: Double get() = gainDb
+
+    fun process(buf: ShortArray, length: Int) {
+        var start = 0
+        while (start < length) {
+            val end = minOf(start + block, length)
+            var sum = 0.0
+            for (i in start until end) { val v = buf[i] / 32768.0; sum += v * v }
+            val rms = sqrt(sum / (end - start))
+            val levelDb = if (rms > 0) 20 * kotlin.math.log10(rms) else -120.0
+            val wanted = if (levelDb < gateDb) 0.0 else (targetDb - levelDb).coerceIn(0.0, maxGainDb)
+            val before = gainDb
+            gainDb = when {
+                levelDb < gateDb -> (gainDb - 4 * blockSec).coerceAtLeast(0.0) // pause: drift back slowly
+                wanted < gainDb -> maxOf(wanted, gainDb - 90 * blockSec) // too loud: react fast
+                else -> minOf(wanted, gainDb + 18 * blockSec) // quiet: rise smoothly
+            }
+            val g0 = 10.0.pow(before / 20.0)
+            val g1 = 10.0.pow(gainDb / 20.0)
+            val n = end - start
+            for (i in start until end) {
+                val g = g0 + (g1 - g0) * (i - start + 1) / n
+                buf[i] = GainProcessor.limit(buf[i] * g).toShort()
+            }
+            start = end
+        }
+    }
+}

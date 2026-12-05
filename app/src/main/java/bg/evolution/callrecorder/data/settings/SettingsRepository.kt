@@ -40,6 +40,10 @@ data class AppSettings(
     val quality: Quality = Quality.STANDARD,
     val audioSource: AudioSourceOption = AudioSourceOption.AUTO,
     val gainDb: Int = 6,
+    /** Automatic level that brings up the quieter voice. */
+    val autoLevel: Boolean = true,
+    /** Turn the loudspeaker on while an internet call is recorded, so the other person is heard. */
+    val voipSpeaker: Boolean = true,
     val filterMode: RecordFilterMode = RecordFilterMode.ALL,
     val excludedNumbers: Set<String> = emptySet(),
     /** "Record only these" list, encoded with [SelectedContact.encode]. */
@@ -79,6 +83,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val quality = stringPreferencesKey("quality")
         val audioSource = stringPreferencesKey("audio_source")
         val gainDb = intPreferencesKey("gain_db")
+        val autoLevel = booleanPreferencesKey("auto_level")
+        val voipSpeaker = booleanPreferencesKey("voip_speaker")
         val filterMode = stringPreferencesKey("filter_mode")
         val excluded = stringSetPreferencesKey("excluded_numbers")
         val selected = stringSetPreferencesKey("selected_contacts")
@@ -115,6 +121,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             quality = enumOr(p[K.quality], d.quality),
             audioSource = enumOr(p[K.audioSource], d.audioSource),
             gainDb = (p[K.gainDb] ?: d.gainDb).coerceIn(0, 18),
+            autoLevel = p[K.autoLevel] ?: d.autoLevel,
+            voipSpeaker = p[K.voipSpeaker] ?: d.voipSpeaker,
             filterMode = enumOr(p[K.filterMode], d.filterMode),
             excludedNumbers = p[K.excluded] ?: d.excludedNumbers,
             selectedContacts = p[K.selected] ?: d.selectedContacts,
@@ -151,6 +159,8 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
     suspend fun setQuality(v: Quality) = edit { it[K.quality] = v.name }
     suspend fun setAudioSource(v: AudioSourceOption) = edit { it[K.audioSource] = v.name }
     suspend fun setGainDb(v: Int) = edit { it[K.gainDb] = v.coerceIn(0, 18) }
+    suspend fun setAutoLevel(v: Boolean) = edit { it[K.autoLevel] = v }
+    suspend fun setVoipSpeaker(v: Boolean) = edit { it[K.voipSpeaker] = v }
     suspend fun setFilterMode(v: RecordFilterMode) = edit { it[K.filterMode] = v.name }
     suspend fun addExcludedNumber(number: String) {
         val n = PhoneNumbers.normalize(number) ?: return

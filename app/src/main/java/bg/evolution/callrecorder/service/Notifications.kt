@@ -117,6 +117,9 @@ object Notifications {
             )
             active?.appLabel?.let { append(" · ").append(it) }
         }
+        // Internet calls: the other person is only recorded through the loudspeaker.
+        val speakerTip = active != null && !active.awaitingConfirmation && active.info.source == CallSource.VOIP &&
+            !bg.evolution.callrecorder.audio.SpeakerRoute.isSpeakerOn(context)
         val b = NotificationCompat.Builder(context, CHANNEL_RECORDING)
             .setSmallIcon(R.drawable.ic_stat_record)
             .setColor(ContextCompat.getColor(context, R.color.brand_accent))
@@ -128,6 +131,10 @@ object Notifications {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openApp(context))
+        if (speakerTip) {
+            val tip = context.getString(R.string.notif_speaker_tip)
+            b.setStyle(NotificationCompat.BigTextStyle().bigText(text + "\n" + tip))
+        }
         if (active != null && !active.paused) {
             b.setUsesChronometer(true)
                 .setWhen(System.currentTimeMillis() - (SystemClock.elapsedRealtime() - active.startedElapsed))

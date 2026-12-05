@@ -118,3 +118,38 @@ class DspTest {
         assertThat(WaveformBuilder.bars(ByteArray(3) { 100 }, 10).size).isEqualTo(10)
     }
 }
+
+class AutoLevelTest {
+    private fun tone(rate: Int, seconds: Double, amplitude: Double) =
+        ShortArray((rate * seconds).toInt()) { i -> (kotlin.math.sin(2 * Math.PI * 300 * i / rate) * amplitude).toInt().toShort() }
+
+    private fun rmsDb(buf: ShortArray, from: Int = 0): Double {
+        var s = 0.0
+        for (i in from until buf.size) { val v = buf[i] / 32768.0; s += v * v }
+        return 20 * kotlin.math.log10(kotlin.math.sqrt(s / (buf.size - from)))
+    }
+
+    @Test
+    fun quietVoiceIsRaisedLoudIsNotClipped() {
+        val rate = 16_000
+        val quiet = tone(rate, 4.0, 400.0) // about -41 dBFS
+        val before = rmsDb(quiet)
+        AutoLevel(rate).process(quiet, quiet.size)
+        val after = rmsDb(quiet, from = rate * 2) // once the gain has settled
+        org.junit.Assert.assertTrue("quiet $before -> $after", after - before > 12)
+
+        val loud = tone(rate, 2.0, 30_000.0)
+        AutoLevel(rate).process(loud, loud.size)
+        org.junit.Assert.assertTrue(loud.all { it.toInt() in -32_767..32_767 })
+        org.junit.Assert.assertTrue(rmsDb(loud) < -2.0)
+    }
+
+    @Test
+    fun backgroundNoiseIsNotPumpedUp() {
+        val rate = 16_000
+        val noise = tone(rate, 3.0, 20.0) // about -65 dBFS, below the gate
+        val level = AutoLevel(rate)
+        level.process(noise, noise.size)
+        org.junit.Assert.assertEquals(0.0, level.currentGainDb, 0.01)
+    }
+}

@@ -26,6 +26,8 @@ class RecorderEngine(
     private val quality: Quality,
     private val sources: List<Int>,
     private val gainDb: Int,
+    /** Raise quiet speech automatically (see [AutoLevel]). */
+    private val autoLevel: Boolean = false,
     private val fileFor: (AudioFormat) -> File,
     private val listener: Listener = object : Listener {},
 ) {
@@ -114,6 +116,7 @@ class RecorderEngine(
     private fun captureLoop() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         val gain = GainProcessor(gainDb)
+        val level = if (autoLevel) AutoLevel(encoder.sampleRate) else null
         var buf = ShortArray(capture.sampleRate / 25)
         var resampler = Resampler(capture.sampleRate, encoder.sampleRate)
         var sourceSamples = 0L
@@ -161,6 +164,7 @@ class RecorderEngine(
                 }
 
                 val chunk = resampler.process(buf, n)
+                level?.process(chunk, chunk.size)
                 val peak = gain.process(chunk, chunk.size)
                 listener.onLevel(if (isPaused) 0f else (peak / 32768f).coerceIn(0f, 1f))
                 if (isPaused || chunk.isEmpty()) continue

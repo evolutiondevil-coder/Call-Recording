@@ -380,4 +380,11 @@
     <string name="update_prompt_title">New version available</string>
     <string name="update_prompt_text">Version %s is ready. Install it now? Your recordings and settings are kept.</string>
     <string name="action_later">Later</string>
+
+    <!-- Both sides of internet calls -->
+    <string name="notif_speaker_tip">To record the other person too, turn on the loudspeaker.</string>
+    <string name="set_voip_speaker">Loudspeaker for internet calls</string>
+    <string name="set_voip_speaker_sub">Turns on by itself while recording, so the other person is recorded too (Android only allows recording the microphone)</string>
+    <string name="set_auto_level">Boost the quiet voice</string>
+    <string name="set_auto_level_sub">Evens out the volume so the quieter voice is clear too</string>
 </resources>

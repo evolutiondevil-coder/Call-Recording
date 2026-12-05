@@ -9,6 +9,7 @@ import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import bg.evolution.callrecorder.audio.AudioCapture
 import bg.evolution.callrecorder.audio.RecorderEngine
+import bg.evolution.callrecorder.audio.SpeakerRoute
 import bg.evolution.callrecorder.core.CallDirection
 import bg.evolution.callrecorder.core.CallInfo
 import bg.evolution.callrecorder.core.CallSource
@@ -158,6 +159,7 @@ class RecordingController(
             quality = s.quality,
             sources = sources,
             gainDb = s.gainDb,
+            autoLevel = s.autoLevel,
             fileFor = { f -> storage.newTempFile(f, callInfo.startedAt).also { filesInUse.add(it.absolutePath) } },
             listener = object : RecorderEngine.Listener {
                 override fun onLevel(level: Float) { _level.value = level }
@@ -189,7 +191,7 @@ class RecordingController(
         _state.value = active
         Logx.i("Recording started: ${callInfo.source} ${callInfo.appPackage ?: ""} ask=$askFirst")
         RecordingService.start(context)
-        if (askFirst) Notifications.showAsk(context, active)
+        if (askFirst) Notifications.showAsk(context, active) else speakerForVoip(callInfo)
     }
 
     /** "Ask" mode: the user wants this call recorded. */
@@ -199,6 +201,7 @@ class RecordingController(
             Notifications.cancelAsk(context)
             if (!awaitingConfirmation) return@launch
             awaitingConfirmation = false
+            info?.let(::speakerForVoip)
             (_state.value as? RecorderState.Active)?.let {
                 _state.value = it.copy(awaitingConfirmation = false)
                 Notifications.updateRecording(context, _state.value)
@@ -251,6 +254,7 @@ class RecordingController(
             val drop = discard || awaitingConfirmation
             if (awaitingConfirmation) Logx.i("Recording not confirmed, discarding")
             Notifications.cancelAsk(context)
+            SpeakerRoute.release(context)
             val result = runCatching { e.stop() }.onFailure { Logx.e("Engine stop crashed", it) }.getOrNull()
             engine = null
             engineSession = 0
@@ -270,6 +274,21 @@ class RecordingController(
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Internet calls: only the microphone can be recorded, so the other person is heard only
+     * through the loudspeaker. Turned on just for calls that are really being recorded.
+     */
+    private fun speakerForVoip(call: CallInfo) {
+        if (call.source != CallSource.VOIP) return
+        if (settings.current.voipSpeaker) SpeakerRoute.engage(context)
+        // Refresh the loudspeaker tip in the notification once the routing has settled.
+        val session = engineSession
+        scope.launch(serial) {
+            delay(5_000)
+            if (engineSession == session && engine != null) Notifications.updateRecording(context, _state.value)
         }
     }
 

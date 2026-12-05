@@ -4,6 +4,8 @@ import android.os.Build
 import android.content.Intent
 import android.provider.ContactsContract
 import androidx.compose.material.icons.rounded.Contacts
+import androidx.compose.material.icons.rounded.SpeakerPhone
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockClock
@@ -185,6 +187,11 @@ fun SettingsScreen(
                         s.recordVoip && voipSupported, enabled = s.autoRecord && voipSupported, onChange = vm::setRecordVoip,
                     )
                     Divider()
+                    SwitchItem(
+                        Icons.Rounded.SpeakerPhone, stringResource(R.string.set_voip_speaker), stringResource(R.string.set_voip_speaker_sub),
+                        s.voipSpeaker && voipSupported, enabled = s.autoRecord && s.recordVoip && voipSupported, onChange = vm::setVoipSpeaker,
+                    )
+                    Divider()
                     val enabledCount = apps.count { s.isAppEnabled(it.packageName) }
                     ClickItem(
                         Icons.Rounded.Apps, stringResource(R.string.set_apps),
@@ -225,6 +232,8 @@ fun SettingsScreen(
                         else qualityDetails(s.format, s.quality),
                         enabled = s.format.supportsQuality,
                     ) { dialog = "quality" }
+                    Divider()
+                    SwitchItem(Icons.Rounded.RecordVoiceOver, stringResource(R.string.set_auto_level), stringResource(R.string.set_auto_level_sub), s.autoLevel, onChange = vm::setAutoLevel)
                     Divider()
                     ClickItem(Icons.AutoMirrored.Rounded.VolumeUp, stringResource(R.string.set_gain), gainLabel(s.gainDb)) { dialog = "gain" }
                     Divider()

@@ -391,4 +391,11 @@
     <string name="update_prompt_title">Има нова версия</string>
     <string name="update_prompt_text">Версия %s е готова. Да се инсталира ли сега? Записите и настройките ви остават.</string>
     <string name="action_later">По-късно</string>
+
+    <!-- Both sides of internet calls -->
+    <string name="notif_speaker_tip">За да се запише и другият човек, включете високоговорителя.</string>
+    <string name="set_voip_speaker">Високоговорител при интернет разговор</string>
+    <string name="set_voip_speaker_sub">Включва се сам при запис, за да се запише и другият човек (Android позволява само запис през микрофона)</string>
+    <string name="set_auto_level">Усилване на тихия глас</string>
+    <string name="set_auto_level_sub">Изравнява силата, за да се чува ясно и по-тихият глас</string>
 </resources>
