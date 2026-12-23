@@ -30,8 +30,8 @@ android {
         applicationId = "bg.evolution.callrecorder"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.7.0"
+        versionCode = 11
+        versionName = "1.8.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // GitHub repository whose Releases page the app checks for updates.
         buildConfigField("String", "UPDATE_REPO", "\"evolutiondevil-coder/Call-Recording\"")
@@ -73,6 +73,8 @@ android {
 
     androidResources {
         generateLocaleConfig = true
+        // The libraries bring texts in ~80 languages; the app has two.
+        localeFilters += listOf("bg", "en")
     }
 
     testOptions {
@@ -113,7 +115,9 @@ tasks.withType<Test>().configureEach {
     dependsOn(prepareRobolectric)
     systemProperty("robolectric.offline", "true")
     systemProperty("robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath)
-    maxHeapSize = "3g"
+    maxHeapSize = "2g"
+    // Two test processes at a time: the screenshot tests take most of the time.
+    maxParallelForks = 2
 }
 
 ksp {

@@ -1,0 +1,5 @@
+# Tells Android to compile the app's own screens and code ahead of time instead of interpreting
+# them at first, for a quicker start and smoother scrolling. (The Compose and AndroidX
+# libraries bring their own profiles.)
+HSPLbg/evolution/callrecorder/**;->**(**)**
+Lbg/evolution/callrecorder/**;

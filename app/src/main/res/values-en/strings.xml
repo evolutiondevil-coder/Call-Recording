@@ -102,6 +102,7 @@
     <string name="day_yesterday">Yesterday</string>
     <string name="snack_deleted">Recordings deleted: %d</string>
     <string name="unknown_caller">Unknown number</string>
+    <string name="not_listened">not listened yet</string>
     <string name="silent_warning">Recording has no sound</string>
 
     <string name="source_phone">Phone</string>
@@ -112,6 +113,8 @@
     <string name="direction_unknown">Call</string>
 
     <string name="player_error">This recording can\'t be played. The file may have been moved or deleted.</string>
+    <string name="player_speed">Playback speed</string>
+    <string name="player_earpiece_short">Earpiece</string>
     <string name="player_earpiece">Listen through the earpiece</string>
     <string name="note_title">Note</string>
     <string name="note_hint">Add a note about this call…</string>
@@ -227,6 +230,7 @@
     <string name="setup_subtitle">A few quick steps and every call gets recorded — phone, Viber, WhatsApp, Messenger and more.</string>
     <string name="step_required">Step %d · required</string>
     <string name="step_recommended">Step %d · recommended</string>
+    <string name="setup_progress">Steps done: %1$d of %2$d</string>
     <string name="step_done">Done ✓</string>
     <string name="step_permissions_title">Microphone, phone and contacts</string>
     <string name="step_permissions_text">Needed to record sound, detect when a call starts and show the names of the people you talk to.</string>

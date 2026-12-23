@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,14 +37,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.CallMade
 import androidx.compose.material.icons.automirrored.rounded.CallReceived
@@ -56,14 +62,10 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.Stop
@@ -76,7 +78,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -85,43 +86,58 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import bg.evolution.callrecorder.R
 import bg.evolution.callrecorder.core.CallDirection
 import bg.evolution.callrecorder.core.CallSource
@@ -131,23 +147,31 @@ import bg.evolution.callrecorder.data.db.Recording
 import bg.evolution.callrecorder.data.settings.AppSettings
 import bg.evolution.callrecorder.detect.VoipApps
 import bg.evolution.callrecorder.service.RecorderState
+import bg.evolution.callrecorder.ui.components.AppCard
 import bg.evolution.callrecorder.ui.components.AppLogo
 import bg.evolution.callrecorder.ui.components.CallerAvatar
+import bg.evolution.callrecorder.ui.components.CardRadius
 import bg.evolution.callrecorder.ui.components.EmptyState
 import bg.evolution.callrecorder.ui.components.LevelBars
+import bg.evolution.callrecorder.ui.components.PowerButton
 import bg.evolution.callrecorder.ui.components.UpdateCard
+import bg.evolution.callrecorder.ui.components.appBarColors
 import bg.evolution.callrecorder.ui.components.isWorthShowing
 import bg.evolution.callrecorder.ui.components.rememberAppIcon
 import bg.evolution.callrecorder.ui.components.segmentShape
+import bg.evolution.callrecorder.ui.components.sharedAvatar
 import bg.evolution.callrecorder.ui.setup.Permissions
 import bg.evolution.callrecorder.ui.setup.SetupStatus
 import bg.evolution.callrecorder.ui.theme.LocalExtraColors
+import bg.evolution.callrecorder.ui.theme.tabular
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun HomeScreen(
@@ -157,21 +181,35 @@ fun HomeScreen(
     onOpenSetup: () -> Unit,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val selection by vm.selection.collectAsStateWithLifecycle()
     val rec by vm.recorderState.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
+    val apps by vm.recordedApps.collectAsStateWithLifecycle()
     val update by vm.updates.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     var setup by remember { mutableStateOf(Permissions.status(context)) }
     LifecycleResumeEffect(Unit) {
         setup = Permissions.status(context)
+        vm.refresh()
         onPauseOrDispose { }
     }
 
     val snackbar = remember { SnackbarHostState() }
+    // Leaving the screen ends the time for "Undo": delete for real now. Otherwise recordings the
+    // user deleted would come back if Android closed the app in the background.
+    LifecycleStartEffect(Unit) {
+        onStopOrDispose {
+            snackbar.currentSnackbarData?.dismiss()
+            vm.commitDelete()
+        }
+    }
+    val search = rememberTextFieldState(vm.currentQuery)
+    LaunchedEffect(search) { snapshotFlow { search.text.toString() }.collect(vm::setQuery) }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val selecting = state.selection.isNotEmpty()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val selecting = selection.isNotEmpty()
     BackHandler(selecting) { vm.clearSelection() }
 
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -198,6 +236,7 @@ fun HomeScreen(
     }
 
     val fabExpanded by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
+    val timeFormatter = rememberTimeFormatter()
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -208,25 +247,25 @@ fun HomeScreen(
                         navigationIcon = {
                             IconButton(onClick = vm::clearSelection) { Icon(Icons.Rounded.Close, stringResource(R.string.action_close)) }
                         },
-                        title = { Text(pluralStringResource(R.plurals.selected_count, state.selection.size, state.selection.size)) },
+                        title = { Text(pluralStringResource(R.plurals.selected_count, selection.size, selection.size)) },
                         actions = {
                             IconButton(onClick = vm::selectAll) { Icon(Icons.Rounded.SelectAll, stringResource(R.string.action_select_all)) }
                             IconButton(onClick = {
                                 vm.shareIntent(vm.selectedRecordings())?.let { runCatching { context.startActivity(it) } }
                             }) { Icon(Icons.Rounded.Share, stringResource(R.string.action_share)) }
-                            IconButton(onClick = { delete(state.selection) }) {
+                            IconButton(onClick = { delete(selection) }) {
                                 Icon(Icons.Rounded.Delete, stringResource(R.string.action_delete))
                             }
                         },
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
                     )
                 } else {
-                    LargeTopAppBar(
+                    TopAppBar(
                         title = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                AppLogo(36.dp)
+                                AppLogo(38.dp)
                                 Spacer(Modifier.width(12.dp))
-                                Text(stringResource(R.string.home_title))
+                                Text(stringResource(R.string.home_title), style = MaterialTheme.typography.headlineSmall)
                             }
                         },
                         actions = {
@@ -239,6 +278,7 @@ fun HomeScreen(
                                 Icon(Icons.Rounded.Settings, stringResource(R.string.settings_title))
                             }
                         },
+                        colors = appBarColors(),
                         scrollBehavior = scrollBehavior,
                     )
                 }
@@ -256,9 +296,9 @@ fun HomeScreen(
     ) { padding ->
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            // Real padding at the top (not content padding), so the day headers stick below the bar.
+            modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(),
                 bottom = padding.calculateBottomPadding() + if (rec is RecorderState.Active) 104.dp else 24.dp,
             ),
         ) {
@@ -273,6 +313,7 @@ fun HomeScreen(
                     level = vm.level,
                     recordedMs = vm::recordedMs,
                     settings = settings,
+                    apps = apps,
                     onToggleAuto = vm::setAutoRecord,
                     onStop = vm::stopRecording,
                     onPause = vm::pauseRecording,
@@ -286,7 +327,7 @@ fun HomeScreen(
             }
             if (state.hasAnyRecording) {
                 item(key = "stats") { StatsRow(state) }
-                item(key = "search") { SearchField(state.query, vm::setQuery) }
+                item(key = "search") { SearchField(search) }
                 if (state.filters.size > 1) {
                     item(key = "filters") { FilterRow(state.filters, state.filter, vm::setFilter) }
                 }
@@ -315,16 +356,20 @@ fun HomeScreen(
                 }
             }
             state.sections.forEach { section ->
-                item(key = "day-${section.day}") { DayHeader(section.day, Modifier.animateItem()) }
-                itemsIndexed(section.items, key = { _, r -> r.id }) { index, r ->
+                stickyHeader(key = "day-${section.day}", contentType = "day") { DayHeader(section.day) }
+                itemsIndexed(section.items, key = { _, r -> r.id }, contentType = { _, _ -> "recording" }) { index, r ->
                     RecordingRow(
                         r = r,
                         index = index,
                         count = section.items.size,
-                        selected = r.id in state.selection,
+                        time = remember(r.startedAt, timeFormatter) { r.startedAt.asLocal().format(timeFormatter) },
+                        selected = r.id in selection,
                         selectionMode = selecting,
                         onClick = { if (selecting) vm.toggleSelection(r.id) else onOpenRecording(r.id) },
-                        onLongClick = { vm.toggleSelection(r.id) },
+                        onLongClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            vm.toggleSelection(r.id)
+                        },
                         onToggleFavorite = { vm.toggleFavorite(r) },
                         onDelete = { delete(setOf(r.id)) },
                         modifier = Modifier.animateItem(fadeOutSpec = null),
@@ -367,6 +412,7 @@ internal fun StatusCard(
     level: StateFlow<Float>,
     recordedMs: () -> Long,
     settings: AppSettings,
+    apps: List<String>,
     onToggleAuto: (Boolean) -> Unit,
     onStop: () -> Unit,
     onPause: () -> Unit,
@@ -375,17 +421,34 @@ internal fun StatusCard(
     onDecline: () -> Unit,
 ) {
     val extra = LocalExtraColors.current
-    val onHero = extra.onHero
+    // Switched off, the card loses its colours: one glance tells whether the app is working.
+    val lit = settings.autoRecord || rec is RecorderState.Active
+    val off = MaterialTheme.colorScheme.surfaceContainerHighest
+    val start by animateColorAsState(if (lit) extra.heroStart else off, tween(450), label = "heroStart")
+    val end by animateColorAsState(if (lit) extra.heroEnd else off, tween(450), label = "heroEnd")
+    val onHero by animateColorAsState(if (lit) extra.onHero else MaterialTheme.colorScheme.onSurface, tween(450), label = "onHero")
     Box(
         Modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(30.dp))
-            .background(Brush.linearGradient(listOf(extra.heroStart, extra.heroEnd)))
+            .clip(RoundedCornerShape(32.dp))
             .drawBehind {
-                // Soft decorative circles for depth.
-                drawCircle(onHero.copy(alpha = 0.07f), radius = size.height * 0.9f, center = Offset(size.width * 0.95f, -size.height * 0.15f))
-                drawCircle(onHero.copy(alpha = 0.05f), radius = size.height * 0.6f, center = Offset(size.width * 0.05f, size.height * 1.1f))
+                drawRect(Brush.linearGradient(listOf(start, end)))
+                // Two soft lights give the gradient depth.
+                if (lit) {
+                    drawRect(
+                        Brush.radialGradient(
+                            listOf(Color.White.copy(alpha = 0.20f), Color.Transparent),
+                            center = Offset(size.width * 0.92f, 0f), radius = size.width * 0.75f,
+                        ),
+                    )
+                    drawRect(
+                        Brush.radialGradient(
+                            listOf(Color.Black.copy(alpha = 0.16f), Color.Transparent),
+                            center = Offset(0f, size.height), radius = size.width * 0.8f,
+                        ),
+                    )
+                }
             }
             .padding(20.dp),
     ) {
@@ -398,74 +461,80 @@ internal fun StatusCard(
             if (active != null) {
                 ActiveStatus(active, level, recordedMs, onHero, onStop, onPause, onResume, onConfirm, onDecline)
             } else {
-                IdleStatus(settings, onHero, onToggleAuto)
+                IdleStatus(settings, apps, onHero, onToggleAuto)
             }
         }
     }
 }
 
 @Composable
-private fun IdleStatus(settings: AppSettings, onHero: Color, onToggleAuto: (Boolean) -> Unit) {
-    val context = LocalContext.current
+private fun IdleStatus(settings: AppSettings, apps: List<String>, onHero: Color, onToggleAuto: (Boolean) -> Unit) {
+    val extra = LocalExtraColors.current
+    val on = settings.autoRecord
     val phoneLabel = stringResource(R.string.source_phone)
-    val summary = remember(settings, phoneLabel) {
-        buildList {
-            if (settings.recordPhoneCalls) add(phoneLabel)
-            if (settings.recordVoip) {
-                VoipApps.installed(context).filter { settings.isAppEnabled(it.packageName) }
-                    .map { it.label }.distinct().forEach(::add)
-            }
-        }
-    }
+    val sources = if (settings.recordPhoneCalls) listOf(phoneLabel) + apps else apps
+    @Composable
+    fun Title() = Text(
+        stringResource(if (on) R.string.status_auto_on else R.string.status_auto_off),
+        style = MaterialTheme.typography.titleLarge, color = onHero,
+    )
+
+    @Composable
+    fun Hint(modifier: Modifier = Modifier) = Text(
+        stringResource(
+            when {
+                !on -> R.string.status_auto_off_hint
+                settings.recordMode == RecordMode.ASK -> R.string.status_auto_ask_hint
+                else -> R.string.status_auto_on_hint
+            },
+        ),
+        style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Heading),
+        color = onHero.copy(alpha = 0.85f),
+        modifier = modifier,
+    )
+
+    @Composable
+    fun Key() = PowerButton(
+        on = on,
+        onToggle = onToggleAuto,
+        container = if (on) Color.White else MaterialTheme.colorScheme.outline,
+        content = if (on) (if (extra.dark) extra.heroEnd else extra.heroStart) else MaterialTheme.colorScheme.surface,
+        halo = onHero,
+    )
+
     Column {
-        // Icon and switch on top, so the title gets the full width and doesn't wrap awkwardly.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).background(onHero.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    if (settings.autoRecord) Icons.Rounded.Shield else Icons.Rounded.PowerSettingsNew,
-                    null, tint = onHero, modifier = Modifier.size(26.dp),
-                )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // The longest word of the title must fit beside the key; otherwise (small phone, large
+            // text) the title gets the full width, so words are never broken in the middle.
+            val beside = maxWidth >= 92.dp + 172.dp * LocalDensity.current.fontScale
+            if (beside) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Title()
+                        Spacer(Modifier.height(6.dp))
+                        Hint()
+                    }
+                    Spacer(Modifier.width(16.dp))
+                    Key()
+                }
+            } else {
+                Column {
+                    Title()
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Hint(Modifier.weight(1f))
+                        Spacer(Modifier.width(16.dp))
+                        Key()
+                    }
+                }
             }
-            Spacer(Modifier.weight(1f))
-            Switch(
-                checked = settings.autoRecord,
-                onCheckedChange = onToggleAuto,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = LocalExtraColors.current.heroStart,
-                    checkedTrackColor = onHero,
-                    checkedBorderColor = onHero,
-                    uncheckedThumbColor = onHero,
-                    uncheckedTrackColor = onHero.copy(alpha = 0.2f),
-                    uncheckedBorderColor = onHero.copy(alpha = 0.6f),
-                ),
-            )
         }
-        Spacer(Modifier.height(14.dp))
-        Text(
-            stringResource(if (settings.autoRecord) R.string.status_auto_on else R.string.status_auto_off),
-            style = MaterialTheme.typography.titleLarge, color = onHero,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            stringResource(
-                when {
-                    !settings.autoRecord -> R.string.status_auto_off_hint
-                    settings.recordMode == RecordMode.ASK -> R.string.status_auto_ask_hint
-                    else -> R.string.status_auto_on_hint
-                },
-            ),
-            style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Heading),
-            color = onHero.copy(alpha = 0.85f),
-        )
-        if (settings.autoRecord && summary.isNotEmpty()) {
-            Spacer(Modifier.height(14.dp))
-            val shown = summary.take(8)
-            val more = summary.size - shown.size
+        AnimatedVisibility(on && sources.isNotEmpty()) {
+            val shown = sources.take(8)
+            val more = sources.size - shown.size
             // Wraps onto a new line instead of cutting off names like "Facebook".
             FlowRow(
+                Modifier.padding(top = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -503,27 +572,34 @@ private fun ActiveStatus(
     onDecline: () -> Unit,
 ) {
     val extra = LocalExtraColors.current
-    val history = remember { mutableStateListOf<Float>().apply { repeat(40) { add(0f) } } }
-    var elapsed by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(active.sessionId) {
-        var smoothed = 0f
-        while (true) {
-            smoothed = maxOf(level.value, smoothed * 0.6f)
-            history.removeAt(0)
-            history.add(if (active.paused) 0f else smoothed)
-            elapsed = recordedMs()
-            delay(70)
+    val history = remember { FloatArray(44) }
+    var tick by remember { mutableIntStateOf(0) }
+    var elapsed by remember { mutableStateOf(Formatters.position(recordedMs())) }
+    val paused by rememberUpdatedState(active.paused)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(active.sessionId, lifecycle) {
+        // Only while the screen is really visible, not for the whole call in the background.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            var smoothed = 0f
+            while (true) {
+                smoothed = maxOf(level.value, smoothed * 0.6f)
+                history.copyInto(history, 0, 1)
+                history[history.lastIndex] = if (paused) 0f else smoothed
+                tick++
+                elapsed = Formatters.position(recordedMs()) // redraws once a second, when the text changes
+                delay(70)
+            }
         }
     }
     val pulse = rememberInfiniteTransition(label = "pulse")
-    val dot by pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "dot")
+    val dot = pulse.animateFloat(0.55f, 1f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "dot")
 
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
                     .size(12.dp)
-                    .scale(if (active.paused) 1f else dot)
+                    .graphicsLayer { val k = if (paused) 1f else dot.value; scaleX = k; scaleY = k }
                     .clip(CircleShape)
                     .background(if (active.paused) onHero.copy(alpha = 0.5f) else extra.record),
             )
@@ -540,8 +616,8 @@ private fun ActiveStatus(
             )
             Spacer(Modifier.weight(1f))
             Text(
-                Formatters.position(elapsed),
-                style = MaterialTheme.typography.headlineSmall.copy(fontFamily = FontFamily.Monospace),
+                elapsed,
+                style = MaterialTheme.typography.headlineMedium.tabular(),
                 color = onHero,
             )
         }
@@ -560,7 +636,7 @@ private fun ActiveStatus(
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(14.dp))
-        LevelBars(history, onHero, Modifier.fillMaxWidth().height(44.dp))
+        LevelBars(history, { tick }, onHero, Modifier.fillMaxWidth().height(52.dp))
         Spacer(Modifier.height(16.dp))
         if (active.awaitingConfirmation) {
             Text(
@@ -679,13 +755,14 @@ private fun SetupCard(setup: SetupStatus, onOpenSetup: () -> Unit) {
 
 @Composable
 private fun StatsRow(state: HomeUiState) {
-    Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        StatTile(Icons.Rounded.GraphicEq, state.totalCount.toString(), pluralStringResource(R.plurals.recordings_count_label, state.totalCount), Modifier.weight(1f))
-        StatTile(Icons.Rounded.Schedule, totalDuration(state.totalDurationMs), stringResource(R.string.stat_duration), Modifier.weight(1f))
-        StatTile(Icons.Rounded.SdStorage, Formatters.fileSize(state.totalSize), stringResource(R.string.stat_storage), Modifier.weight(1f))
+    AppCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Row(Modifier.padding(vertical = 14.dp).height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+            Stat(state.totalCount.toString(), pluralStringResource(R.plurals.recordings_count_label, state.totalCount), Modifier.weight(1f))
+            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            Stat(totalDuration(state.totalDurationMs), stringResource(R.string.stat_duration), Modifier.weight(1f))
+            VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+            Stat(Formatters.fileSize(state.totalSize), stringResource(R.string.stat_storage), Modifier.weight(1f))
+        }
     }
 }
 
@@ -701,55 +778,61 @@ private fun totalDuration(ms: Long): String {
 }
 
 @Composable
-private fun StatTile(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String, label: String, modifier: Modifier) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(20.dp), modifier = modifier) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.height(8.dp))
-            // Long values ("12 ч 45 мин") shrink to fit the tile instead of being cut off.
-            BasicText(
-                value,
-                style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                maxLines = 1,
-                softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize),
-            )
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
+private fun Stat(value: String, label: String, modifier: Modifier) {
+    Column(modifier.padding(horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Long values ("12 ч 45 мин") shrink to fit instead of being cut off.
+        BasicText(
+            value,
+            style = MaterialTheme.typography.titleMedium.copy(
+                color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            ),
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize),
+        )
+        Text(
+            label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
 @Composable
-private fun SearchField(query: String, onChange: (String) -> Unit) {
+private fun SearchField(state: TextFieldState) {
+    val keyboard = LocalSoftwareKeyboardController.current
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = LocalExtraColors.current.card,
         shape = CircleShape,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().height(52.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().height(52.dp),
     ) {
-        Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.padding(start = 18.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Search, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(12.dp))
-            Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) {
-                    Text(
-                        stringResource(R.string.search_hint),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                BasicTextField(
-                    value = query,
-                    onValueChange = onChange,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onChange("") }) { Icon(Icons.Rounded.Close, stringResource(R.string.action_clear)) }
+            BasicTextField(
+                state = state,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                onKeyboardAction = { keyboard?.hide() },
+                decorator = { field ->
+                    Box {
+                        if (state.text.isEmpty()) {
+                            Text(
+                                stringResource(R.string.search_hint),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        field()
+                    }
+                },
+                modifier = Modifier.weight(1f),
+            )
+            if (state.text.isNotEmpty()) {
+                IconButton(onClick = { state.clearText() }) { Icon(Icons.Rounded.Close, stringResource(R.string.action_clear)) }
             }
         }
     }
@@ -776,6 +859,13 @@ private fun FilterRow(filters: List<HomeFilter>, selected: HomeFilter, onSelect:
                 onClick = { onSelect(f) },
                 label = { Text(label) },
                 shape = CircleShape,
+                border = null,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = LocalExtraColors.current.card,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
+                ),
                 leadingIcon = {
                     when (f) {
                         HomeFilter.All -> if (f == selected) Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize))
@@ -797,7 +887,7 @@ private fun FilterRow(filters: List<HomeFilter>, selected: HomeFilter, onSelect:
 // -------------------------------------------------------------------------------------------
 
 @Composable
-private fun DayHeader(day: LocalDate, modifier: Modifier = Modifier) {
+private fun DayHeader(day: LocalDate) {
     val today = LocalDate.now()
     val label = when (day) {
         today -> stringResource(R.string.day_today)
@@ -812,9 +902,14 @@ private fun DayHeader(day: LocalDate, modifier: Modifier = Modifier) {
         label,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(start = 28.dp, end = 28.dp, top = 14.dp, bottom = 8.dp),
     )
 }
+
+private fun Long.asLocal() = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault())
 
 @Composable
 private fun rememberTimeFormatter(): DateTimeFormatter {
@@ -831,6 +926,7 @@ private fun RecordingRow(
     r: Recording,
     index: Int,
     count: Int,
+    time: String,
     selected: Boolean,
     selectionMode: Boolean,
     onClick: () -> Unit,
@@ -840,8 +936,7 @@ private fun RecordingRow(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val timeFormatter = rememberTimeFormatter()
-    val shape = segmentShape(index, count)
+    val shape = segmentShape(index, count, outer = CardRadius, inner = 8.dp)
     val dismiss = rememberSwipeToDismissBoxState()
     LaunchedEffect(dismiss.currentValue) {
         if (dismiss.currentValue == SwipeToDismissBoxValue.EndToStart) {
@@ -851,14 +946,14 @@ private fun RecordingRow(
         }
     }
     val containerColor by animateColorAsState(
-        if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        if (selected) MaterialTheme.colorScheme.secondaryContainer else LocalExtraColors.current.card,
         label = "rowColor",
     )
     SwipeToDismissBox(
         state = dismiss,
         enableDismissFromStartToEnd = false,
         gesturesEnabled = !selectionMode,
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 1.dp),
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 1.5.dp),
         backgroundContent = {
             Box(
                 Modifier.fillMaxSize().clip(shape).background(MaterialTheme.colorScheme.errorContainer).padding(horizontal = 24.dp),
@@ -875,7 +970,7 @@ private fun RecordingRow(
         ) {
             Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box {
-                    CallerAvatar(r.contactName, r.source, r.appPackage)
+                    CallerAvatar(r.contactName, r.source, r.appPackage, Modifier.sharedAvatar(r.id), ring = containerColor)
                     androidx.compose.animation.AnimatedVisibility(selected, enter = scaleIn(), exit = scaleOut()) {
                         Box(
                             Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
@@ -885,34 +980,36 @@ private fun RecordingRow(
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            r.displayTitle(stringResource(R.string.unknown_caller), stringResource(R.string.source_manual)),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = if (!r.listened) FontWeight.Bold else FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        if (!r.listened) {
-                            Spacer(Modifier.width(8.dp))
-                            Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
-                        }
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        DirectionIcon(r.direction, r.source)
-                        val time = java.time.Instant.ofEpochMilli(r.startedAt).atZone(java.time.ZoneId.systemDefault()).format(timeFormatter)
+                    val name = r.displayTitle(stringResource(R.string.unknown_caller), stringResource(R.string.source_manual))
+                    val unheard = stringResource(R.string.not_listened)
+                    val accent = MaterialTheme.colorScheme.primary
+                    Text(
+                        buildAnnotatedString {
+                            append(name)
+                            // The "new" dot follows the last word, also when the name takes two lines.
+                            if (!r.listened) withStyle(SpanStyle(color = accent, fontSize = 0.7.em)) { append("\u00A0\u00A0\u25CF") }
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (!r.listened) FontWeight.Bold else FontWeight.Medium,
+                        // Long names continue on the next line instead of being cut off.
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { if (!r.listened) stateDescription = unheard },
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Row {
+                        DirectionIcon(r.direction, r.source, Modifier.padding(top = 1.dp))
                         val parts = listOfNotNull(
                             time,
                             Formatters.duration(r.durationMs),
                             if (r.source == CallSource.VOIP) VoipApps.label(context, r.appPackage) else null,
                         )
                         Text(
-                            parts.joinToString(" · "),
-                            style = MaterialTheme.typography.bodyMedium,
+                            // Breaks only between the parts, never inside "Google Meet".
+                            parts.joinToString(" · ") { it.replace(' ', '\u00A0') },
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                         if (r.silent) {
@@ -934,7 +1031,7 @@ private fun RecordingRow(
 }
 
 @Composable
-fun DirectionIcon(direction: CallDirection, source: CallSource, size: androidx.compose.ui.unit.Dp = 16.dp) {
+fun DirectionIcon(direction: CallDirection, source: CallSource, modifier: Modifier = Modifier) {
     val extra = LocalExtraColors.current
     val (icon, tint) = when {
         source == CallSource.MANUAL -> Icons.Rounded.Mic to MaterialTheme.colorScheme.onSurfaceVariant
@@ -942,6 +1039,6 @@ fun DirectionIcon(direction: CallDirection, source: CallSource, size: androidx.c
         direction == CallDirection.OUTGOING -> Icons.AutoMirrored.Rounded.CallMade to extra.outgoing
         else -> Icons.Rounded.Call to MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Icon(icon, null, tint = tint, modifier = Modifier.size(size))
+    Icon(icon, null, tint = tint, modifier = modifier.size(16.dp))
     Spacer(Modifier.width(6.dp))
 }

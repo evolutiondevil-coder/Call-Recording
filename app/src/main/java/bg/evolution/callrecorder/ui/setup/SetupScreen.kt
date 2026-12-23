@@ -8,15 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.RadioButton
-import androidx.compose.ui.semantics.Role
-import bg.evolution.callrecorder.core.RecordMode
-import bg.evolution.callrecorder.ui.settings.recordModeDescription
-import bg.evolution.callrecorder.ui.settings.recordModeLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,27 +25,29 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccessibilityNew
+import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.Autorenew
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -65,18 +60,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import bg.evolution.callrecorder.R
+import bg.evolution.callrecorder.core.RecordMode
+import bg.evolution.callrecorder.ui.components.AppCard
 import bg.evolution.callrecorder.ui.components.AppLogo
+import bg.evolution.callrecorder.ui.components.CardRadius
+import bg.evolution.callrecorder.ui.settings.recordModeDescription
+import bg.evolution.callrecorder.ui.settings.recordModeLabel
 import bg.evolution.callrecorder.ui.theme.LocalExtraColors
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -125,6 +124,8 @@ fun SetupScreen(
         Hero(onboarding)
         Spacer(Modifier.height(24.dp))
         ModeCard(recordMode, onRecordMode)
+        Spacer(Modifier.height(12.dp))
+        SetupProgress(done = SETUP_STEPS - status.missingCount)
         Spacer(Modifier.height(12.dp))
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -189,7 +190,7 @@ fun SetupScreen(
         }
 
         Spacer(Modifier.height(16.dp))
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(24.dp)) {
+        AppCard {
             Row(Modifier.padding(16.dp)) {
                 Icon(Icons.Rounded.Gavel, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.width(12.dp))
@@ -232,8 +233,8 @@ private fun AutoRestoreCard() {
     val command = remember { Permissions.adbGrantCommand(context) }
     val copied = stringResource(R.string.auto_restore_copied)
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        shape = RoundedCornerShape(24.dp),
+        color = LocalExtraColors.current.card,
+        shape = RoundedCornerShape(CardRadius),
         onClick = { open = !open },
     ) {
         Column(Modifier.fillMaxWidth().padding(18.dp)) {
@@ -255,7 +256,7 @@ private fun AutoRestoreCard() {
             }
             if (open) {
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.auto_restore_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.auto_restore_text), style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Heading), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = RoundedCornerShape(12.dp)) {
                     Text(
@@ -302,9 +303,28 @@ private fun Hero(onboarding: Boolean) {
     }
 }
 
+private const val SETUP_STEPS = 4
+
+/** "Готови са 3 от 4 стъпки" with a bar of four segments. */
+@Composable
+private fun SetupProgress(done: Int) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) {
+        Text(stringResource(R.string.setup_progress, done, SETUP_STEPS), style = MaterialTheme.typography.titleSmall)
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(SETUP_STEPS) { i ->
+                val color by animateColorAsState(
+                    if (i < done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, label = "progress",
+                )
+                Box(Modifier.weight(1f).height(8.dp).clip(CircleShape).background(color))
+            }
+        }
+    }
+}
+
 @Composable
 private fun ModeCard(mode: RecordMode, onSelect: (RecordMode) -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(26.dp)) {
+    AppCard {
         Column(Modifier.fillMaxWidth().padding(18.dp)) {
             Text(stringResource(R.string.set_record_mode), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(12.dp))
@@ -327,13 +347,13 @@ private fun ModeCard(mode: RecordMode, onSelect: (RecordMode) -> Unit) {
                     RadioButton(selected = selected, onClick = null)
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text(recordModeLabel(m), style = MaterialTheme.typography.bodyLarge)
-                        Text(recordModeDescription(m), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(recordModeLabel(m), style = MaterialTheme.typography.titleMedium)
+                        Text(recordModeDescription(m), style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Heading), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.mode_change_later), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.mode_change_later), style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Heading), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -351,17 +371,13 @@ private fun StepCard(
     hint: String? = null,
     onHint: (() -> Unit)? = null,
 ) {
-    val container by animateColorAsState(
-        if (done) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHigh,
-        label = "step",
-    )
-    Surface(color = container, shape = RoundedCornerShape(26.dp)) {
+    AppCard {
         Column(Modifier.fillMaxWidth().padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -381,7 +397,7 @@ private fun StepCard(
             AnimatedVisibility(!done) {
                 Column {
                     Spacer(Modifier.height(10.dp))
-                    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text, style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Heading), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(14.dp))
                     // Wraps the second button onto its own line on narrow screens instead of squeezing it.
                     FlowRow(

@@ -16,6 +16,8 @@ import bg.evolution.callrecorder.core.CallDirection
 import bg.evolution.callrecorder.core.CallSource
 import kotlinx.coroutines.flow.Flow
 
+// Immutable (and compared by content below), so unchanged list rows are not drawn again.
+@androidx.compose.runtime.Immutable
 @Entity(tableName = "recordings", indices = [Index("startedAt")])
 data class Recording(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -65,7 +67,15 @@ data class Recording(
 
 @Dao
 interface RecordingDao {
-    @Query("SELECT * FROM recordings ORDER BY startedAt DESC")
+    /**
+     * All recordings for the list, newest first, without their waveforms: those are up to 2 KB
+     * each and only the player draws them. Never write these objects back with [update].
+     */
+    @Query(
+        "SELECT id, uri, fileName, format, sizeBytes, startedAt, durationMs, source, appPackage, direction, " +
+            "phoneNumber, contactName, favorite, note, listened, NULL AS waveform, silent " +
+            "FROM recordings ORDER BY startedAt DESC",
+    )
     fun observeAll(): Flow<List<Recording>>
 
     @Query("SELECT * FROM recordings WHERE id = :id")

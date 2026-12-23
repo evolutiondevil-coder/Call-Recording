@@ -61,7 +61,7 @@ object AppLocale {
         if (Build.VERSION.SDK_INT >= 33) setSystemLocales(context, language)
         // Notifications and services use the application context: refresh it too.
         val app = context.applicationContext
-        val locale = localeFor(language) ?: systemLocale()
+        val locale = localeFor(language) ?: systemLocale(context)
         Locale.setDefault(locale)
         val config = Configuration(app.resources.configuration)
         config.setLocales(LocaleList(locale))
@@ -97,11 +97,26 @@ object AppLocale {
 
     private fun localeFor(language: String): Locale? = tagFor(language)?.let(Locale::forLanguageTag)
 
-    private fun systemLocale(): Locale = LocaleList.getDefault().get(0) ?: Locale.getDefault()
+    /**
+     * The phone's own language. Not Locale.getDefault(): this app sets that to its own language,
+     * so dates would stay in the previous one after choosing "phone language".
+     */
+    internal fun systemLocale(context: Context): Locale {
+        val locales = if (Build.VERSION.SDK_INT >= 33) {
+            context.getSystemService(LocaleManager::class.java)?.systemLocales
+        } else null
+        return locales?.takeIf { !it.isEmpty }?.get(0)
+            ?: android.content.res.Resources.getSystem().configuration.locales[0]
+            ?: Locale.getDefault()
+    }
 
     /** Wraps a base context with the chosen language. Use in every attachBaseContext. */
     fun wrap(base: Context): Context {
-        val config = configurationFor(base.resources.configuration, saved(base)) ?: return base
+        val config = configurationFor(base.resources.configuration, saved(base))
+        if (config == null) {
+            Locale.setDefault(systemLocale(base))
+            return base
+        }
         Locale.setDefault(config.locales[0])
         return base.createConfigurationContext(config)
     }

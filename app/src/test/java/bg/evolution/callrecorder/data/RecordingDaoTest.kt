@@ -39,7 +39,10 @@ class RecordingDaoTest {
         val b = dao.insert(rec(2_000))
         val all = dao.observeAll().first()
         assertThat(all.map { it.id }).containsExactly(b, a).inOrder() // newest first
-        assertThat(all.first().waveform!!.toList()).containsExactly(1.toByte(), 2.toByte(), 3.toByte()).inOrder()
+        // The list leaves the waveforms out; a single recording has it.
+        assertThat(all.first().waveform).isNull()
+        assertThat(dao.get(b)!!.waveform!!.toList()).containsExactly(1.toByte(), 2.toByte(), 3.toByte()).inOrder()
+        assertThat(all.first()).isEqualTo(dao.get(b)!!.copy(waveform = null)) // everything else is complete
         assertThat(all.first().format).isEqualTo(AudioFormat.M4A)
 
         dao.setFavorite(a, true)

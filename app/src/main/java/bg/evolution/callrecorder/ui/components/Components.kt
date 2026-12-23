@@ -6,13 +6,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -40,18 +40,19 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import bg.evolution.callrecorder.core.CallSource
 import bg.evolution.callrecorder.detect.VoipApps
+import bg.evolution.callrecorder.ui.theme.LocalExtraColors
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.math.abs
 
 private val avatarPalette = listOf(
     Color(0xFF6C5CE7) to Color(0xFFB9B0FF),
@@ -80,8 +81,10 @@ fun CallerAvatar(
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
     showBadge: Boolean = true,
+    /** The colour behind the avatar, for the thin ring around the badge. */
+    ring: Color = LocalExtraColors.current.card,
 ) {
-    val dark = isSystemInDarkTheme()
+    val dark = LocalExtraColors.current.dark // the app's theme, which may differ from the phone's
     val key = name ?: appPackage ?: source.name
     val (strong, soft) = avatarPalette[abs(key.hashCode()) % avatarPalette.size]
     val bg = Brush.linearGradient(
@@ -102,7 +105,7 @@ fun CallerAvatar(
                     initials,
                     color = fg,
                     fontWeight = FontWeight.Bold,
-                    fontSize = (size.value * 0.36f).sp,
+                    fontSize = with(LocalDensity.current) { (size * 0.34f).toSp() }, // stays inside the circle with large text
                     maxLines = 1,
                 )
             } else {
@@ -110,13 +113,14 @@ fun CallerAvatar(
             }
         }
         if (showBadge) {
-            val badge = size * 0.42f
+            val badge = size * 0.38f
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
+                    .offset(size * 0.06f, size * 0.04f) // beside the initials, not on top of them
                     .size(badge)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface)
+                    .background(ring)
                     .padding(1.5.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -163,17 +167,21 @@ private fun loadIcon(context: Context, pkg: String, sizePx: Int): ImageBitmap? =
     d.toBitmap(sizePx, sizePx).asImageBitmap().also { IconCache.cache.put(pkg, it) }
 }.getOrNull()
 
-/** Simple bar level meter, newest value on the right. */
+/**
+ * Bar level meter, newest value on the right. [levels] is a plain array that is updated in
+ * place; reading [tick] here redraws only this canvas, without recomposing the screen.
+ */
 @Composable
-fun LevelBars(levels: List<Float>, color: Color, modifier: Modifier = Modifier) {
+fun LevelBars(levels: FloatArray, tick: () -> Int, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
+        tick()
         if (levels.isEmpty()) return@Canvas
         val gap = 3.dp.toPx()
         val barW = ((size.width - gap * (levels.size - 1)) / levels.size).coerceAtLeast(1f)
         levels.forEachIndexed { i, l ->
             val h = (size.height * (0.08f + 0.92f * l.coerceIn(0f, 1f))).coerceAtLeast(barW)
             drawRoundRect(
-                color = color.copy(alpha = 0.45f + 0.55f * l.coerceIn(0f, 1f)),
+                color = color.copy(alpha = 0.4f + 0.6f * l.coerceIn(0f, 1f)),
                 topLeft = Offset(i * (barW + gap), (size.height - h) / 2f),
                 size = Size(barW, h),
                 cornerRadius = CornerRadius(barW / 2f),

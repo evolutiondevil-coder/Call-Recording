@@ -1,35 +1,12 @@
 package bg.evolution.callrecorder.ui.settings
 
-import android.os.Build
 import android.content.Intent
+import android.os.Build
 import android.provider.ContactsContract
-import androidx.compose.material.icons.rounded.Contacts
-import androidx.compose.material.icons.rounded.SpeakerPhone
-import androidx.compose.material.icons.rounded.RecordVoiceOver
-import androidx.compose.material.icons.rounded.Fingerprint
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockClock
-import androidx.compose.material.icons.rounded.Password
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import bg.evolution.callrecorder.security.AppLock
-import bg.evolution.callrecorder.security.Biometrics
-import bg.evolution.callrecorder.ui.lock.PinFlow
-import androidx.compose.material.icons.rounded.HowToReg
-import androidx.compose.material3.FilledTonalButton
-import bg.evolution.callrecorder.core.PhoneNumbers
-import bg.evolution.callrecorder.core.SelectedContact
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.ui.platform.LocalContext
-import bg.evolution.callrecorder.core.AppLocale
-import bg.evolution.callrecorder.ui.components.AppLogo
-import bg.evolution.callrecorder.ui.components.UpdateCard
-import bg.evolution.callrecorder.ui.components.isWorthShowing
-import bg.evolution.callrecorder.ui.components.message
-import bg.evolution.callrecorder.update.UpdateState
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,42 +27,53 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoDelete
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ColorLens
+import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.FiberSmartRecord
+import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.FiberSmartRecord
 import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.HowToReg
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockClock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SdStorage
+import androidx.compose.material.icons.rounded.SpeakerPhone
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -100,29 +88,42 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.background
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bg.evolution.callrecorder.BuildConfig
 import bg.evolution.callrecorder.R
+import bg.evolution.callrecorder.core.AppLocale
 import bg.evolution.callrecorder.core.AudioFormat
 import bg.evolution.callrecorder.core.AudioSourceOption
+import bg.evolution.callrecorder.core.ColorTheme
 import bg.evolution.callrecorder.core.Formatters
+import bg.evolution.callrecorder.core.PhoneNumbers
 import bg.evolution.callrecorder.core.Quality
 import bg.evolution.callrecorder.core.RecordFilterMode
 import bg.evolution.callrecorder.core.RecordMode
+import bg.evolution.callrecorder.core.SelectedContact
 import bg.evolution.callrecorder.core.ThemeMode
-import bg.evolution.callrecorder.core.ColorTheme
-import androidx.compose.foundation.border
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.ui.graphics.Color
+import bg.evolution.callrecorder.security.AppLock
+import bg.evolution.callrecorder.security.Biometrics
+import bg.evolution.callrecorder.ui.components.AppCard
+import bg.evolution.callrecorder.ui.components.AppLogo
+import bg.evolution.callrecorder.ui.components.AppTopBar
+import bg.evolution.callrecorder.ui.components.UpdateCard
+import bg.evolution.callrecorder.ui.components.isWorthShowing
+import bg.evolution.callrecorder.ui.components.message
+import bg.evolution.callrecorder.ui.lock.PinFlow
+import bg.evolution.callrecorder.update.UpdateState
 
 @Composable
 fun SettingsScreen(
@@ -140,7 +141,7 @@ fun SettingsScreen(
     val update by vm.updates.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var language by remember { mutableStateOf(AppLocale.current(context)) }
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
 
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     val contactPicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -160,13 +161,7 @@ fun SettingsScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
-                title = { Text(stringResource(R.string.settings_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back)) }
-                },
-                scrollBehavior = scroll,
-            )
+            AppTopBar(stringResource(R.string.settings_title), onBack, scroll)
         },
     ) { padding ->
         LazyColumn(
@@ -242,8 +237,9 @@ fun SettingsScreen(
             }
             item {
                 Group(stringResource(R.string.group_storage)) {
-                    val folderValid = vm.storageFolderValid(s.storageTreeUri)
-                    val folder = if (s.storageTreeUri != null && folderValid) vm.storageFolderName(s.storageTreeUri) else null
+                    val folder = remember(s.storageTreeUri) {
+                        s.storageTreeUri?.takeIf(vm::storageFolderValid)?.let(vm::storageFolderName)
+                    }
                     ClickItem(
                         Icons.Rounded.Folder, stringResource(R.string.set_folder),
                         folder ?: stringResource(R.string.set_folder_internal),
@@ -638,6 +634,7 @@ private fun themeLabel(t: ThemeMode) = stringResource(
 
 // ---- building blocks --------------------------------------------------------------------------
 
+/** A titled group: rows with a hairline of the page showing between them. */
 @Composable
 fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp)) {
@@ -645,25 +642,23 @@ fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
             title,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 12.dp, top = 20.dp, bottom = 8.dp),
+            modifier = Modifier.padding(start = 12.dp, top = 22.dp, bottom = 10.dp),
         )
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(26.dp)) {
-            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), content = content)
-        }
+        AppCard { Column(content = content) }
     }
 }
 
 @Composable
-private fun Divider() {
-    HorizontalDivider(Modifier.padding(start = 72.dp, end = 20.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+fun Divider() {
+    HorizontalDivider(thickness = 2.dp, color = MaterialTheme.colorScheme.background)
 }
 
 @Composable
 private fun LeadingIcon(icon: ImageVector, enabled: Boolean) {
     Box(
         Modifier
-            .size(40.dp)
-            .clip(CircleShape)
+            .size(42.dp)
+            .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (enabled) 1f else 0.4f)),
         contentAlignment = Alignment.Center,
     ) {
@@ -687,9 +682,9 @@ fun SwitchItem(
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = 68.dp)
             .clickable(enabled = enabled, role = Role.Switch) { onChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LeadingIcon(icon, enabled)
@@ -705,9 +700,9 @@ fun ClickItem(icon: ImageVector, title: String, subtitle: String?, enabled: Bool
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = 68.dp)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LeadingIcon(icon, enabled)
@@ -720,7 +715,7 @@ fun ClickItem(icon: ImageVector, title: String, subtitle: String?, enabled: Bool
 @Composable
 private fun InfoItem(icon: ImageVector, title: String, value: String) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LeadingIcon(icon, true)
@@ -733,9 +728,10 @@ private fun InfoItem(icon: ImageVector, title: String, value: String) {
 private fun Texts(title: String, subtitle: String?, enabled: Boolean, modifier: Modifier) {
     val alpha = if (enabled) 1f else 0.45f
     Column(modifier) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
+        Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha))
         if (!subtitle.isNullOrBlank()) {
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha))
+            // Lines of equal length: no single word left alone on the last line.
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Heading), color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha))
         }
     }
 }

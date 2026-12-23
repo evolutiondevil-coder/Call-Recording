@@ -19,8 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.automirrored.rounded.LastPage
+import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.FirstPage
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -54,7 +54,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,6 +62,7 @@ import bg.evolution.callrecorder.audio.Trimmer
 import bg.evolution.callrecorder.audio.WaveformBuilder
 import bg.evolution.callrecorder.core.Formatters
 import bg.evolution.callrecorder.data.db.Recording
+import bg.evolution.callrecorder.ui.theme.tabular
 
 /** Choose the part of a recording to keep, listen to it, and save it. */
 @Composable
@@ -262,7 +262,7 @@ fun TrimContent(vm: PlayerViewModel, r: Recording) {
 private fun TimeLabel(label: String, time: String, align: Alignment.Horizontal, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = align) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(time, style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace))
+        Text(time, style = MaterialTheme.typography.titleMedium.tabular())
     }
 }
 

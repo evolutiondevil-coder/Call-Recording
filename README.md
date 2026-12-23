@@ -92,7 +92,7 @@ GitHub Actions сам компилира APK, подписва го с ключ�
 
 ## Технологии
 
-Kotlin 2.2, Jetpack Compose + Material 3, Room, DataStore, coroutines. Звукът се записва с AudioRecord на отделна нишка с опашка към енкодер (MediaCodec за AAC/AMR и чисто Java LAME, [jump3r](https://git.iem.at/sciss/jump3r), LGPL, за MP3). Поддържа се Android 8.0 – 16 (minSdk 26, targetSdk 36).
+Kotlin 2.2, Jetpack Compose + Material 3, Room, DataStore, coroutines. Звукът се записва с AudioRecord на отделна нишка с опашка към енкодер (MediaCodec за AAC/AMR и чисто Java LAME, [jump3r](https://git.iem.at/sciss/jump3r), LGPL, за MP3). Шрифтът е [Onest](https://github.com/simpals/onest) (SIL Open Font License, вж. `licenses/`). Поддържа се Android 8.0 – 16 (minSdk 26, targetSdk 36).
 
 ```
 app/src/main/java/bg/evolution/callrecorder/

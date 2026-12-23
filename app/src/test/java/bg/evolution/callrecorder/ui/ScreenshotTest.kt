@@ -61,6 +61,7 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.sin
 
+private val MESSENGERS = listOf("Viber", "Messenger", "Facebook", "Instagram", "Telegram", "Google Meet")
 private const val NARROW = "bg-w360dp-h800dp-xxhdpi"
 private const val WIDE = "bg-w411dp-h891dp-xxhdpi"
 private const val LANDSCAPE = "bg-w800dp-h360dp-land-xxhdpi"
@@ -179,12 +180,12 @@ class ScreenshotTest {
             if (update != UpdateState.Idle) UpdateCard(update, {}, {})
             StatusCard(
                 rec = state, level = MutableStateFlow(0.6f), recordedMs = { 754_000 },
-                settings = AppSettings(), onToggleAuto = {}, onStop = {}, onPause = {}, onResume = {},
+                settings = AppSettings(), apps = MESSENGERS, onToggleAuto = {}, onStop = {}, onPause = {}, onResume = {},
                 onConfirm = {}, onDecline = {},
             )
             StatusCard(
                 rec = RecorderState.Idle, level = MutableStateFlow(0f), recordedMs = { 0 },
-                settings = AppSettings(autoRecord = false), onToggleAuto = {}, onStop = {}, onPause = {}, onResume = {},
+                settings = AppSettings(autoRecord = false), apps = MESSENGERS, onToggleAuto = {}, onStop = {}, onPause = {}, onResume = {},
                 onConfirm = {}, onDecline = {},
             )
         }
@@ -331,4 +332,22 @@ class ScreenshotTest {
             IntroScreen(UpdateState.Downloading(release, 0.4f), checking = true, onFinished = {})
         }
     }
+
+    // ---- the longest list and a dark player ---------------------------------------------------
+
+    @Test @Config(qualifiers = NARROW)
+    fun homeScrolled() {
+        seed()
+        val vm = HomeViewModel(graph)
+        shot("25-home-tall-narrow") { HomeScreen(vm, {}, {}, {}) }
+    }
+
+    @Test @Config(qualifiers = "bg-w360dp-h1500dp-xxhdpi")
+    fun homeWholeList() { seed(); val vm = HomeViewModel(graph); shot("26-home-list") { HomeScreen(vm, {}, {}, {}) } }
+
+    @Test @Config(qualifiers = "bg-w320dp-h1400dp-xxhdpi", fontScale = 1.3f)
+    fun homeSmallPhoneLargeText() { seed(); val vm = HomeViewModel(graph); shot("27-home-320-large-text") { HomeScreen(vm, {}, {}, {}) } }
+
+    @Test @Config(qualifiers = "bg-w320dp-h1400dp-xxhdpi", fontScale = 1.3f)
+    fun playerSmallPhoneLargeText() { val id = seed(); val vm = PlayerViewModel(graph, id); shot("28-player-320-large-text") { PlayerScreen(vm) {} } }
 }

@@ -63,4 +63,15 @@ class AppLocaleTest {
         val other = Configuration().apply { setLocales(LocaleList(Locale.GERMANY)) }
         assertThat(title(other)).isEqualTo("Записи")
     }
+
+    @Test
+    fun phoneLanguageAlsoAppliesToDatesAfterAnotherChoice() {
+        val phone = AppLocale.systemLocale(app)
+        choose(AppLocale.BULGARIAN)
+        AppLocale.wrap(app)
+        assertThat(Locale.getDefault().language).isEqualTo("bg")
+        choose(AppLocale.SYSTEM)
+        AppLocale.wrap(app)
+        assertThat(Locale.getDefault()).isEqualTo(phone)
+    }
 }

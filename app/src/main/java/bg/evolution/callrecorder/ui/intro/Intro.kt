@@ -41,7 +41,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -52,10 +51,10 @@ import androidx.compose.ui.unit.dp
 import bg.evolution.callrecorder.R
 import bg.evolution.callrecorder.ui.components.AppLogo
 import bg.evolution.callrecorder.update.UpdateState
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** How long the start animation lasts (it is also the time given to the update check). */
 const val INTRO_MS = 2_000L
@@ -102,7 +101,7 @@ fun IntroScreen(update: UpdateState, checking: Boolean, onFinished: () -> Unit) 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(220.dp)) {
                 // Two rings spreading out like sound.
-                Canvas(Modifier.fillMaxSize().alpha(logoAlpha.value)) {
+                Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = logoAlpha.value }) {
                     listOf(ring, (ring + 0.5f) % 1f).forEach { p ->
                         drawCircle(
                             color = primary.copy(alpha = (1f - p) * 0.35f),
@@ -111,18 +110,23 @@ fun IntroScreen(update: UpdateState, checking: Boolean, onFinished: () -> Unit) 
                         )
                     }
                 }
-                AppLogo(120.dp, Modifier.scale(logoScale.value).alpha(logoAlpha.value))
+                AppLogo(
+                    120.dp,
+                    Modifier.graphicsLayer {
+                        scaleX = logoScale.value; scaleY = logoScale.value; alpha = logoAlpha.value
+                    },
+                )
             }
             Spacer(Modifier.height(20.dp))
             Text(
                 stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.alpha(textAlpha.value),
+                modifier = Modifier.graphicsLayer { alpha = textAlpha.value },
             )
             Spacer(Modifier.height(18.dp))
             // A small moving sound wave.
-            Canvas(Modifier.width(120.dp).height(28.dp).alpha(textAlpha.value)) {
+            Canvas(Modifier.width(120.dp).height(28.dp).graphicsLayer { alpha = textAlpha.value }) {
                 val bars = 15
                 val step = size.width / bars
                 for (i in 0 until bars) {
@@ -146,7 +150,7 @@ fun IntroScreen(update: UpdateState, checking: Boolean, onFinished: () -> Unit) 
         }
         if (status != null) {
             Row(
-                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 40.dp).alpha(textAlpha.value),
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 40.dp).graphicsLayer { alpha = textAlpha.value },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val icon = when (update) {

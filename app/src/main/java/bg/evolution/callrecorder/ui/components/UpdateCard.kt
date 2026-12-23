@@ -44,7 +44,7 @@ fun UpdateCard(state: UpdateState, onInstall: () -> Unit, onRetry: () -> Unit, m
     Surface(
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(CardRadius),
         modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp)) {

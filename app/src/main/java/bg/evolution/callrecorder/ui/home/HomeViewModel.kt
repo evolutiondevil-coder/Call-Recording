@@ -7,11 +7,17 @@ import bg.evolution.callrecorder.AppGraph
 import bg.evolution.callrecorder.core.CallInfo
 import bg.evolution.callrecorder.core.CallSource
 import bg.evolution.callrecorder.data.db.Recording
+import bg.evolution.callrecorder.detect.VoipApps
 import bg.evolution.callrecorder.service.RecorderState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,67 +40,76 @@ data class HomeUiState(
     val sections: List<DaySection> = emptyList(),
     val filter: HomeFilter = HomeFilter.All,
     val filters: List<HomeFilter> = listOf(HomeFilter.All),
-    val query: String = "",
     val totalCount: Int = 0,
     val totalDurationMs: Long = 0,
     val totalSize: Long = 0,
     val hasAnyRecording: Boolean = false,
-    val selection: Set<Long> = emptySet(),
 )
 
 class HomeViewModel(private val graph: AppGraph) : ViewModel() {
     private val repo = graph.repository
     private val filter = MutableStateFlow<HomeFilter>(HomeFilter.All)
     private val query = MutableStateFlow("")
+    private val refreshApps = MutableStateFlow(0)
     private val pendingDelete = MutableStateFlow<Set<Long>>(emptySet())
-    private val selection = MutableStateFlow<Set<Long>>(emptySet())
+    private val _selection = MutableStateFlow<Set<Long>>(emptySet())
+    val selection: StateFlow<Set<Long>> = _selection.asStateFlow()
 
     val recorderState: StateFlow<RecorderState> = graph.controller.state
     val level: StateFlow<Float> = graph.controller.level
     val settings = graph.settings.settings
     val updates = graph.updates
 
-    val state: StateFlow<HomeUiState> = combine(
-        repo.recordings, filter, query, pendingDelete, selection,
-    ) { all, f, q, pending, sel ->
-        val visible = all.filter { it.id !in pending }
-        val apps = visible.mapNotNull { it.appPackage }.distinct().sorted()
+    /** Names of the installed messengers that are recorded, for the status card. */
+    val recordedApps: StateFlow<List<String>> =
+        combine(settings.map { it.recordVoip to it.disabledApps }.distinctUntilChanged(), refreshApps) { (voip, disabled), _ ->
+            if (!voip) emptyList()
+            else VoipApps.installed(graph.app).filter { it.packageName !in disabled }.map { it.label }.distinct()
+        }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Filtering and grouping run on a background thread, so long lists never hold up scrolling or typing. */
+    val state: StateFlow<HomeUiState> = combine(repo.recordings, filter, query, pendingDelete, ::buildState)
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    private fun buildState(all: List<Recording>, f: HomeFilter, q: String, pending: Set<Long>): HomeUiState {
+        val visible = if (pending.isEmpty()) all else all.filter { it.id !in pending }
         val filters = buildList {
             add(HomeFilter.All)
             if (visible.any { it.favorite }) add(HomeFilter.Favorites)
             if (visible.any { it.source == CallSource.PHONE }) add(HomeFilter.Phone)
-            apps.forEach { add(HomeFilter.App(it)) }
+            visible.mapNotNullTo(sortedSetOf()) { it.appPackage }.forEach { add(HomeFilter.App(it)) }
             if (visible.any { it.source == CallSource.MANUAL }) add(HomeFilter.Manual)
         }
         val activeFilter = if (f in filters) f else HomeFilter.All
         val needle = q.trim()
         val shown = visible.filter { r ->
-            when (activeFilter) {
+            val inFilter = when (activeFilter) {
                 HomeFilter.All -> true
                 HomeFilter.Favorites -> r.favorite
                 HomeFilter.Phone -> r.source == CallSource.PHONE
                 HomeFilter.Manual -> r.source == CallSource.MANUAL
                 is HomeFilter.App -> r.appPackage == activeFilter.packageName
             }
-        }.filter { r -> needle.isEmpty() || r.matches(needle) }
+            inFilter && (needle.isEmpty() || r.matches(needle))
+        }
         val zone = ZoneId.systemDefault()
-        val sections = shown
-            .groupBy { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() }
-            .map { (day, items) -> DaySection(day, items) }
-            .sortedByDescending { it.day }
-        HomeUiState(
+        return HomeUiState(
             loading = false,
-            sections = sections,
+            sections = shown
+                .groupBy { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() }
+                .map { (day, items) -> DaySection(day, items) }
+                .sortedByDescending { it.day },
             filter = activeFilter,
             filters = filters,
-            query = q,
             totalCount = visible.size,
             totalDurationMs = visible.sumOf { it.durationMs },
             totalSize = visible.sumOf { it.sizeBytes },
             hasAnyRecording = visible.isNotEmpty(),
-            selection = sel.intersect(visible.map { it.id }.toSet()),
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+    }
 
     private fun Recording.matches(q: String): Boolean {
         val digits = q.filter(Char::isDigit)
@@ -102,20 +117,24 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
             note?.contains(q, ignoreCase = true) == true ||
             fileName.contains(q, ignoreCase = true) ||
             (digits.length >= 3 && phoneNumber?.filter(Char::isDigit)?.contains(digits) == true) ||
-            (appPackage?.contains(q, ignoreCase = true) == true)
+            (appPackage != null && VoipApps.label(graph.app, appPackage)?.contains(q, ignoreCase = true) == true)
     }
 
     fun setFilter(f: HomeFilter) { filter.value = f }
     fun setQuery(q: String) { query.value = q }
+    val currentQuery: String get() = query.value
+
+    /** Called when the screen is shown: a messenger may have been installed meanwhile. */
+    fun refresh() { refreshApps.value++ }
 
     fun toggleFavorite(r: Recording) {
         viewModelScope.launch { repo.setFavorite(r.id, !r.favorite) }
     }
 
     // ---- selection ---------------------------------------------------------------------
-    fun toggleSelection(id: Long) = selection.update { if (id in it) it - id else it + id }
-    fun selectAll() { selection.value = state.value.sections.flatMap { s -> s.items.map { it.id } }.toSet() }
-    fun clearSelection() { selection.value = emptySet() }
+    fun toggleSelection(id: Long) = _selection.update { if (id in it) it - id else it + id }
+    fun selectAll() { _selection.value = state.value.sections.flatMap { s -> s.items.map { it.id } }.toSet() }
+    fun clearSelection() { _selection.value = emptySet() }
 
     fun selectedRecordings(): List<Recording> {
         val sel = selection.value
@@ -126,7 +145,7 @@ class HomeViewModel(private val graph: AppGraph) : ViewModel() {
     /** Hides the recordings now; they are really deleted by [commitDelete] unless [undoDelete] is called. */
     fun requestDelete(ids: Set<Long>): Set<Long> {
         pendingDelete.update { it + ids }
-        selection.value = emptySet()
+        _selection.value = emptySet()
         return ids
     }
 

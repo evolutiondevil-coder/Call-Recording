@@ -107,6 +107,7 @@
     <string name="day_yesterday">Вчера</string>
     <string name="snack_deleted">Изтрити записи: %d</string>
     <string name="unknown_caller">Непознат номер</string>
+    <string name="not_listened">непрослушан</string>
     <string name="silent_warning">Записът е без звук</string>
 
     <!-- Sources and directions -->
@@ -119,6 +120,8 @@
 
     <!-- Player -->
     <string name="player_error">Този запис не може да бъде възпроизведен. Файлът може да е преместен или изтрит.</string>
+    <string name="player_speed">Скорост на слушане</string>
+    <string name="player_earpiece_short">Слушалка</string>
     <string name="player_earpiece">Слушай през слушалката</string>
     <string name="note_title">Бележка</string>
     <string name="note_hint">Добавете бележка към разговора…</string>
@@ -237,6 +240,7 @@
     <string name="setup_subtitle">Няколко бързи стъпки и всеки разговор ще се записва — по телефона, във Viber, WhatsApp, Messenger и други.</string>
     <string name="step_required">Стъпка %d · задължително</string>
     <string name="step_recommended">Стъпка %d · препоръчително</string>
+    <string name="setup_progress">Готови стъпки: %1$d от %2$d</string>
     <string name="step_done">Готово ✓</string>
     <string name="step_permissions_title">Микрофон, телефон и контакти</string>
     <string name="step_permissions_text">Нужни са, за да се записва звукът, да се разпознава кога започва разговор и да се показват имената на събеседниците.</string>

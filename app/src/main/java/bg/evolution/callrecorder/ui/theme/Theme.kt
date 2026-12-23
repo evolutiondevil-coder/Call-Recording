@@ -16,11 +16,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import bg.evolution.callrecorder.R
 import bg.evolution.callrecorder.core.ColorTheme
 import bg.evolution.callrecorder.core.ThemeMode
 
@@ -110,33 +117,49 @@ data class ExtraColors(
     val heroStart: Color,
     val heroEnd: Color,
     val onHero: Color,
+    /** Cards and list groups: white on the tinted page in light themes, raised grey in dark ones. */
+    val card: Color,
+    /** Whether the app (not the phone) is shown dark. */
+    val dark: Boolean,
 )
 
 val LocalExtraColors = staticCompositionLocalOf {
-    ExtraColors(Color.Red, Color.White, Color.Green, Color.Blue, Color.Magenta, Color.Blue, Color.White)
+    ExtraColors(Color.Red, Color.White, Color.Green, Color.Blue, Color.Magenta, Color.Blue, Color.White, Color.White, false)
 }
+
+/** Onest: a modern typeface drawn for Cyrillic as well as Latin (SIL Open Font License, see licenses/). */
+@OptIn(ExperimentalTextApi::class)
+private val Onest = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold).map { w ->
+        Font(R.font.onest, weight = w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
+    },
+)
+
+/** Digits of equal width, so running times don't jitter. */
+fun TextStyle.tabular(): TextStyle = copy(fontFeatureSettings = "tnum")
 
 // Headings and short texts break into lines of equal length ("balanced") instead of leaving a
 // single word on the last line; body text uses the high-quality paragraph breaker.
 private val AppTypography = Typography().run {
-    val heading = LineBreak.Heading
-    val body = LineBreak.Paragraph
+    fun TextStyle.title(weight: FontWeight, spacing: Double = 0.0) =
+        copy(fontFamily = Onest, fontWeight = weight, letterSpacing = spacing.sp, lineBreak = LineBreak.Heading)
+    fun TextStyle.text(spacing: Double = 0.0) = copy(fontFamily = Onest, letterSpacing = spacing.sp, lineBreak = LineBreak.Paragraph)
     copy(
-        displayLarge = displayLarge.copy(lineBreak = heading),
-        displayMedium = displayMedium.copy(lineBreak = heading),
-        displaySmall = displaySmall.copy(fontWeight = FontWeight.SemiBold, lineBreak = heading),
-        headlineLarge = headlineLarge.copy(fontWeight = FontWeight.SemiBold, lineBreak = heading),
-        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.SemiBold, lineBreak = heading),
-        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.SemiBold, lineBreak = heading),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.SemiBold, lineBreak = heading),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold, lineBreak = heading),
-        titleSmall = titleSmall.copy(lineBreak = heading),
-        bodyLarge = bodyLarge.copy(lineBreak = body),
-        bodyMedium = bodyMedium.copy(lineBreak = body),
-        bodySmall = bodySmall.copy(lineBreak = body),
-        labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.2.sp, lineBreak = heading),
-        labelMedium = labelMedium.copy(lineBreak = heading),
-        labelSmall = labelSmall.copy(lineBreak = heading),
+        displayLarge = displayLarge.title(FontWeight.Bold, -1.0),
+        displayMedium = displayMedium.title(FontWeight.Bold, -0.8),
+        displaySmall = displaySmall.title(FontWeight.Bold, -0.6),
+        headlineLarge = headlineLarge.title(FontWeight.Bold, -0.5),
+        headlineMedium = headlineMedium.title(FontWeight.Bold, -0.4),
+        headlineSmall = headlineSmall.title(FontWeight.Bold, -0.3),
+        titleLarge = titleLarge.title(FontWeight.Bold, -0.2),
+        titleMedium = titleMedium.title(FontWeight.SemiBold),
+        titleSmall = titleSmall.title(FontWeight.SemiBold),
+        bodyLarge = bodyLarge.text(),
+        bodyMedium = bodyMedium.text(),
+        bodySmall = bodySmall.text(0.1),
+        labelLarge = labelLarge.title(FontWeight.SemiBold),
+        labelMedium = labelMedium.title(FontWeight.Medium, 0.1),
+        labelSmall = labelSmall.title(FontWeight.Medium, 0.1),
     )
 }
 
@@ -168,7 +191,17 @@ fun CallRecorderTheme(
         colorTheme == ColorTheme.TEAL -> if (dark) DarkColors else LightColors
         else -> Palettes.scheme(colorTheme, dark)
     }
-    val scheme = if (black) Palettes.blacken(base) else base
+    val page = lerp(base.surfaceContainer, base.surface, 0.35f)
+    val scheme = when {
+        black -> Palettes.blacken(base)
+        dark -> base
+        // Light themes: a softly tinted page with white cards on it.
+        else -> base.copy(
+            background = page, surface = page, surfaceBright = Color.White,
+            surfaceContainerLow = Color.White, surfaceContainerHigh = Color.White, // sheets, dialogs
+        )
+    }
+    val card = if (dark) scheme.surfaceContainer else Color.White
     val (heroStart, heroEnd, onHero) = when {
         dynamic && dark -> Triple(scheme.primaryContainer, scheme.tertiaryContainer, scheme.onPrimaryContainer)
         dynamic -> Triple(scheme.primary, scheme.tertiary, scheme.onPrimary)
@@ -180,13 +213,13 @@ fun CallRecorderTheme(
         ExtraColors(
             record = Color(0xFFFF8FA3), onRecord = Color(0xFF4A0016),
             incoming = Color(0xFF7FD8A4), outgoing = Color(0xFF9CC3FF),
-            heroStart = heroStart, heroEnd = heroEnd, onHero = onHero,
+            heroStart = heroStart, heroEnd = heroEnd, onHero = onHero, card = card, dark = dark,
         )
     } else {
         ExtraColors(
             record = Color(0xFFE5294F), onRecord = Color.White,
             incoming = Color(0xFF1E8E52), outgoing = Color(0xFF2F6FDB),
-            heroStart = heroStart, heroEnd = heroEnd, onHero = onHero,
+            heroStart = heroStart, heroEnd = heroEnd, onHero = onHero, card = card, dark = dark,
         )
     }
     CompositionLocalProvider(LocalExtraColors provides extra) {

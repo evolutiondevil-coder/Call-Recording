@@ -227,4 +227,16 @@ class CallMonitorTest {
         idle(3_000)
         assertThat(recorder.started).isEmpty()
     }
+
+    @Test
+    fun anOpenMessengerDoesNotKeepThePhoneBusy() {
+        monitor.onListenerConnected(true, emptyList())
+        monitor.onForegroundApp("com.whatsapp")
+        shadowOf(Looper.getMainLooper()).idle()
+        // Nothing scheduled: Android reports a starting call itself (audio mode, notification).
+        assertThat(shadowOf(Looper.getMainLooper()).nextScheduledTaskTime).isEqualTo(Duration.ZERO)
+        // While something looks like a call, it does keep checking.
+        monitor.onCallNotificationPosted(whatsappCall())
+        assertThat(shadowOf(Looper.getMainLooper()).nextScheduledTaskTime).isNotEqualTo(Duration.ZERO)
+    }
 }

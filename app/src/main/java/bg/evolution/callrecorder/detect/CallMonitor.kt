@@ -225,11 +225,17 @@ class CallMonitor(
         } else {
             maybeStartVoip(communication, now)
         }
-        val keepWatching = voipSession != 0L || communication || callNotifications.isNotEmpty() ||
-            (VoipApps.isKnown(foregroundPkg) && now - foregroundAt < 10 * 60_000)
-        if (keepWatching && !ticking) {
+        // Polling costs battery, so only poll when something is (or may be) going on. Android 12+
+        // tells us about call mode changes itself (see registerModeListener); only older
+        // versions have to watch a messenger that is open on the screen.
+        val delay = when {
+            voipSession != 0L || communication || callNotifications.isNotEmpty() -> TICK_MS
+            modeListener == null && VoipApps.isKnown(foregroundPkg) && now - foregroundAt < 10 * 60_000 -> IDLE_TICK_MS
+            else -> return
+        }
+        if (!ticking) {
             ticking = true
-            main.postDelayed(tick, TICK_MS)
+            main.postDelayed(tick, delay)
         }
     }
 
@@ -305,6 +311,7 @@ class CallMonitor(
 
     private companion object {
         const val TICK_MS = 500L
+        const val IDLE_TICK_MS = 1_500L
         const val START_DEBOUNCE_MS = 1_000L
         const val STOP_DEBOUNCE_MS = 1_200L
     }

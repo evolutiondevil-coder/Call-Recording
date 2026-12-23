@@ -15,13 +15,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -41,13 +37,14 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bg.evolution.callrecorder.R
 import bg.evolution.callrecorder.detect.VoipApps
+import bg.evolution.callrecorder.ui.components.AppTopBar
 import bg.evolution.callrecorder.ui.components.rememberAppIcon
 
 @Composable
 fun AppsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val apps by vm.installedApps.collectAsStateWithLifecycle()
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     LifecycleResumeEffect(Unit) {
         vm.refreshApps()
         onPauseOrDispose { }
@@ -55,13 +52,7 @@ fun AppsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         topBar = {
-            LargeTopAppBar(
-                title = { Text(stringResource(R.string.apps_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.action_back)) }
-                },
-                scrollBehavior = scroll,
-            )
+            AppTopBar(stringResource(R.string.apps_title), onBack, scroll)
         },
     ) { padding ->
         LazyColumn(
@@ -71,7 +62,7 @@ fun AppsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
             item {
                 Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(24.dp),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth(),
                 ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -92,7 +83,7 @@ fun AppsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                         )
                     }
                     apps.forEachIndexed { i, app ->
-                        if (i > 0) HorizontalDivider(Modifier.padding(start = 72.dp, end = 20.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        if (i > 0) Divider()
                         val enabled = s.isAppEnabled(app.packageName)
                         Row(
                             Modifier

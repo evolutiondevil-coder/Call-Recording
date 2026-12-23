@@ -78,10 +78,16 @@ object VoipApps {
     /** Installed known messengers, de-duplicated by label (e.g. two Telegram builds). */
     fun installed(context: Context): List<VoipApp> = known.filter { isInstalled(context, it.packageName) }
 
+    private val labels = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     fun label(context: Context, pkg: String?): String? {
         if (pkg == null) return null
         find(pkg)?.let { return it.label }
-        return runCatching {
+        return labels.getOrPut(pkg) { loadLabel(context, pkg) }
+    }
+
+    private fun loadLabel(context: Context, pkg: String): String =
+        runCatching {
             val pm = context.packageManager
             val info = if (Build.VERSION.SDK_INT >= 33) {
                 pm.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))
@@ -90,7 +96,6 @@ object VoipApps {
             }
             pm.getApplicationLabel(info).toString()
         }.getOrNull() ?: pkg
-    }
 
     fun icon(context: Context, pkg: String): Drawable? =
         runCatching { context.packageManager.getApplicationIcon(pkg) }.getOrNull()
